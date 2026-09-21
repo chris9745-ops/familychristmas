@@ -62,8 +62,8 @@
     <div class="lock-card">
       <button id="lock-back" class="text-btn" type="button">‹ Back</button>
       <p class="lock-eyebrow">The 2026 List</p>
-      <h1>What's the passcode?</h1>
-      <p class="lock-sub">Same one the whole family uses — ask in the group chat if you forgot it.</p>
+      <h1>What's your code?</h1>
+      <p class="lock-sub">Everyone has their own now — ask an admin (Chris or Hollie) if you don't know yours.</p>
       <form id="lock-form" autocomplete="off">
         <input id="pin-input" type="password" inputmode="numeric" placeholder="••••" maxlength="12" autofocus>
         <button type="submit">Open the list</button>
@@ -99,6 +99,10 @@
             <h2 id="sheet-title">—</h2>
             <button id="remove-person" class="text-btn danger">Remove this list</button>
           </div>
+
+          <p id="own-list-banner" class="own-list-banner" hidden>
+            🎁 This is your own list — purchases and who's buying are hidden from you so it stays a surprise. You can still add, edit, or remove items.
+          </p>
 
           <div class="filter-row">
             <button class="filter-chip is-active" data-filter="all">Everything</button>
@@ -181,6 +185,16 @@
             <div id="import-preview-rows" class="rows"></div>
             <button id="import-confirm-btn" type="button">Add these to the list</button>
           </div>
+        </div>
+
+        <div id="admin-view" hidden>
+          <div class="sheet-head">
+            <h2>🔐 Manage access</h2>
+          </div>
+          <p class="import-intro">
+            Each person has their own code to log in as themselves. Choose who they're allowed to see full purchase info for — everyone's own list is always hidden from themselves, no matter what.
+          </p>
+          <div id="admin-rows" class="admin-rows"></div>
         </div>
       </main>
     </div>

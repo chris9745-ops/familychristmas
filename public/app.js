@@ -1,19 +1,20 @@
 (() => {
   const API = '/api/list';
-  const PIN_KEY = 'family-list-pin-2026';
+  const CODE_KEY = 'family-list-code-2026';
 
   let state = { people: [] };
+  let viewer = null; // { id, name, isAdmin }
   let activePersonId = null;
-  let viewMode = 'overview'; // 'person' | 'overview' — lands on Overview after login
+  let viewMode = 'overview'; // 'person' | 'overview' | 'import' | 'admin'
   let activeFilter = 'all';
   const overviewFilters = { person: 'all', purchaser: 'all', holiday: 'all', status: 'all', search: '' };
-  const saveTimers = {}; // debounce timers per-field, keyed by "personId:itemId:field"
+  const saveTimers = {};
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  function getPin() {
-    return localStorage.getItem(PIN_KEY) || '';
+  function getCode() {
+    return localStorage.getItem(CODE_KEY) || '';
   }
 
   function showToast(text) {
@@ -80,9 +81,7 @@
         opt.textContent = p.name;
         select.appendChild(opt);
       });
-    } catch (err) {
-      // Quick-add will just fail on submit if this didn't load; not fatal here.
-    }
+    } catch (err) { /* not fatal — submit will just fail with a message */ }
   }
 
   $('#quickadd-form').addEventListener('submit', async (e) => {
@@ -122,7 +121,7 @@
     }
   });
 
-  // ---------- Passcode ----------
+  // ---------- Login (per-person code) ----------
   $('#lock-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const candidate = $('#pin-input').value.trim();
@@ -133,11 +132,12 @@
       const res = await fetch(`${API}?action=verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: candidate })
+        body: JSON.stringify({ code: candidate })
       });
       const data = await res.json();
       if (data.ok) {
-        localStorage.setItem(PIN_KEY, candidate);
+        localStorage.setItem(CODE_KEY, candidate);
+        viewer = { id: data.id, name: data.name, isAdmin: data.isAdmin };
         await showApp();
       } else {
         errorEl.textContent = "That's not it — try again.";
@@ -151,7 +151,7 @@
   });
 
   $('#lock-btn').addEventListener('click', () => {
-    localStorage.removeItem(PIN_KEY);
+    localStorage.removeItem(CODE_KEY);
     location.reload();
   });
 
@@ -159,16 +159,21 @@
   async function callApi(action, body) {
     const res = await fetch(`${API}?action=${action}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Family-Pin': getPin() },
+      headers: { 'Content-Type': 'application/json', 'X-Access-Code': getCode() },
       body: JSON.stringify(body)
     });
     if (res.status === 401) {
-      showToast('Passcode expired — locking this device.');
+      showToast('Your code stopped working — locking this device.');
       setTimeout(() => {
-        localStorage.removeItem(PIN_KEY);
+        localStorage.removeItem(CODE_KEY);
         location.reload();
       }, 1200);
       throw new Error('unauthorized');
+    }
+    if (res.status === 403) {
+      const data = await res.json().catch(() => ({}));
+      showToast(data.error || "You don't have access to do that.");
+      throw new Error('forbidden');
     }
     return res.json();
   }
@@ -186,9 +191,18 @@
 
   // ---------- Full data (authenticated app) ----------
   async function loadFullData() {
-    const res = await fetch(API);
-    state = await res.json();
-    if (!activePersonId && state.people.length) activePersonId = state.people[0].id;
+    const res = await fetch(API, { headers: { 'X-Access-Code': getCode() } });
+    if (res.status === 401) {
+      localStorage.removeItem(CODE_KEY);
+      showLock();
+      return;
+    }
+    const data = await res.json();
+    state = { people: data.people };
+    viewer = data.viewer;
+    if (!activePersonId || !state.people.some(p => p.id === activePersonId)) {
+      activePersonId = state.people.length ? state.people[0].id : null;
+    }
     renderTabs();
     renderSheet();
   }
@@ -205,29 +219,31 @@
     const overviewBtn = document.createElement('button');
     overviewBtn.className = 'tab tab-overview' + (viewMode === 'overview' ? ' is-active' : '');
     overviewBtn.textContent = '📊 Overview';
-    overviewBtn.addEventListener('click', () => {
-      viewMode = 'overview';
-      renderTabs();
-      renderSheet();
-    });
+    overviewBtn.addEventListener('click', () => { viewMode = 'overview'; renderTabs(); renderSheet(); });
     tabsEl.appendChild(overviewBtn);
 
     const importBtn = document.createElement('button');
     importBtn.className = 'tab tab-overview' + (viewMode === 'import' ? ' is-active' : '');
     importBtn.textContent = '📥 Import';
-    importBtn.addEventListener('click', () => {
-      viewMode = 'import';
-      renderTabs();
-      renderSheet();
-    });
+    importBtn.addEventListener('click', () => { viewMode = 'import'; renderTabs(); renderSheet(); });
     tabsEl.appendChild(importBtn);
+
+    if (viewer && viewer.isAdmin) {
+      const adminBtn = document.createElement('button');
+      adminBtn.className = 'tab tab-overview' + (viewMode === 'admin' ? ' is-active' : '');
+      adminBtn.textContent = '🔐 Admin';
+      adminBtn.addEventListener('click', () => { viewMode = 'admin'; renderTabs(); renderSheet(); });
+      tabsEl.appendChild(adminBtn);
+    }
+
     tabsEl.appendChild(document.createElement('hr')).className = 'tabs-divider';
 
     state.people.forEach(person => {
       const btn = document.createElement('button');
       btn.className = 'tab' + (viewMode === 'person' && person.id === activePersonId ? ' is-active' : '');
       const openCount = person.items.filter(i => !i.purchased).length;
-      btn.innerHTML = `${escapeHtml(person.name)}<span class="tab-count">${openCount}</span>`;
+      const youTag = person.isOwn ? ' <span class="you-tag">you</span>' : '';
+      btn.innerHTML = `${escapeHtml(person.name)}${youTag}<span class="tab-count">${openCount}</span>`;
       btn.addEventListener('click', () => {
         viewMode = 'person';
         activePersonId = person.id;
@@ -238,45 +254,42 @@
       });
       tabsEl.appendChild(btn);
     });
-    const addBtn = document.createElement('button');
-    addBtn.className = 'add-tab';
-    addBtn.textContent = '+ Add a list';
-    addBtn.addEventListener('click', async () => {
-      const name = prompt("Whose list is this?");
-      if (!name || !name.trim()) return;
-      try {
-        const data = await callApi('addPerson', { name: name.trim() });
-        if (data.ok) {
-          state.people.push(data.person);
-          viewMode = 'person';
-          activePersonId = data.person.id;
-          activeFilter = 'all';
-          renderTabs();
-          renderSheet();
-          flashSaved();
-        }
-      } catch (err) { /* handled in callApi */ }
-    });
-    tabsEl.appendChild(addBtn);
+
+    if (viewer && viewer.isAdmin) {
+      const addBtn = document.createElement('button');
+      addBtn.className = 'add-tab';
+      addBtn.textContent = '+ Add a list';
+      addBtn.addEventListener('click', async () => {
+        const name = prompt("Whose list is this?");
+        if (!name || !name.trim()) return;
+        try {
+          const data = await callApi('addPerson', { name: name.trim() });
+          if (data.ok) {
+            state.people.push(data.person);
+            viewMode = 'person';
+            activePersonId = data.person.id;
+            activeFilter = 'all';
+            renderTabs();
+            renderSheet();
+            flashSaved();
+          }
+        } catch (err) { /* handled in callApi */ }
+      });
+      tabsEl.appendChild(addBtn);
+    }
   }
 
   // ---------- Sheet ----------
   function renderSheet() {
-    const personView = $('#person-view');
-    const overviewView = $('#overview-view');
-    const importView = $('#import-view');
-    personView.hidden = viewMode !== 'person';
-    overviewView.hidden = viewMode !== 'overview';
-    importView.hidden = viewMode !== 'import';
+    $('#person-view').hidden = viewMode !== 'person';
+    $('#overview-view').hidden = viewMode !== 'overview';
+    $('#import-view').hidden = viewMode !== 'import';
+    $('#admin-view').hidden = viewMode !== 'admin';
 
-    if (viewMode === 'overview') {
-      renderOverview();
-      return;
-    }
-    if (viewMode === 'import') {
-      populateImportPersonSelect();
-      return;
-    }
+    if (viewMode === 'overview') { renderOverview(); return; }
+    if (viewMode === 'import') { populateImportPersonSelect(); return; }
+    if (viewMode === 'admin') { loadAdminRoster(); return; }
+
     const person = currentPerson();
     if (!person) {
       $('#sheet-title').textContent = 'No lists yet';
@@ -284,6 +297,8 @@
       return;
     }
     $('#sheet-title').textContent = person.name;
+    $('#remove-person').hidden = !(viewer && viewer.isAdmin);
+    $('#own-list-banner').hidden = !person.isOwn;
     renderRows(person);
   }
 
@@ -292,22 +307,21 @@
     const select = $('#ov-person');
     const prev = select.value || 'all';
     select.innerHTML = '<option value="all">Everyone\'s lists</option>';
-    state.people.forEach(p => {
+    state.people.filter(p => !p.isOwn).forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = p.name;
       select.appendChild(opt);
     });
-    select.value = state.people.some(p => p.id === prev) ? prev : 'all';
+    select.value = state.people.some(p => p.id === prev && !p.isOwn) ? prev : 'all';
   }
 
   function renderOverview() {
     populateOverviewPersonFilter();
+    const visiblePeople = state.people.filter(p => !p.isOwn); // your own list is masked — excluded from stats
 
     let allItems = [];
-    state.people.forEach(person => {
-      person.items.forEach(item => allItems.push({ person, item }));
-    });
+    visiblePeople.forEach(person => person.items.forEach(item => allItems.push({ person, item })));
 
     const totalItems = allItems.length;
     const purchasedCount = allItems.filter(x => x.item.purchased).length;
@@ -317,12 +331,12 @@
       <div class="stat-card"><div class="stat-num">${totalItems}</div><div class="stat-label">Total wishes</div></div>
       <div class="stat-card"><div class="stat-num">${openCount}</div><div class="stat-label">Still to buy</div></div>
       <div class="stat-card"><div class="stat-num">${purchasedCount}</div><div class="stat-label">Already bought</div></div>
-      <div class="stat-card"><div class="stat-num">${state.people.length}</div><div class="stat-label">Lists</div></div>
+      <div class="stat-card"><div class="stat-num">${visiblePeople.length}</div><div class="stat-label">Lists you can see</div></div>
     `;
 
     const progressList = $('#progress-list');
     progressList.innerHTML = '';
-    state.people.forEach(person => {
+    visiblePeople.forEach(person => {
       const total = person.items.length;
       const done = person.items.filter(i => i.purchased).length;
       const pct = total ? Math.round((done / total) * 100) : 0;
@@ -336,7 +350,6 @@
       progressList.appendChild(row);
     });
 
-    // Apply filters
     let filtered = allItems.filter(({ person, item }) => {
       if (overviewFilters.person !== 'all' && person.id !== overviewFilters.person) return false;
       if (overviewFilters.purchaser !== 'all' && (item.purchaser || '') !== overviewFilters.purchaser) return false;
@@ -387,7 +400,7 @@
 
       const itemInput = $('.row-item', node);
       itemInput.value = item.item || '';
-      itemInput.readOnly = true; // overview is for triage, not renaming — edit from the person's own list
+      itemInput.readOnly = true;
 
       const purchaserSelect = $('.row-purchaser', node);
       purchaserSelect.value = item.purchaser || '';
@@ -401,25 +414,20 @@
       linkInput.value = item.link || '';
       linkInput.readOnly = true;
       const openLink = $('.row-open', node);
-      if (item.link) {
-        openLink.href = item.link;
-        openLink.classList.add('has-link');
-      }
+      if (item.link) { openLink.href = item.link; openLink.classList.add('has-link'); }
 
       const notesInput = $('.row-notes', node);
       notesInput.value = item.notes || '';
       notesInput.readOnly = true;
 
       $('.row-delete', node).remove();
-
       rowsEl.appendChild(node);
     });
   }
 
   ['ov-person', 'ov-purchaser', 'ov-holiday', 'ov-status'].forEach(id => {
     $('#' + id).addEventListener('change', (e) => {
-      const key = id.replace('ov-', '');
-      overviewFilters[key] = e.target.value;
+      overviewFilters[id.replace('ov-', '')] = e.target.value;
       renderOverview();
     });
   });
@@ -428,130 +436,20 @@
     renderOverview();
   });
 
-  // ---------- Import from spreadsheet ----------
-  let parsedImportRows = [];
-
-  function populateImportPersonSelect() {
-    const select = $('#import-person');
-    const prev = select.value;
-    select.innerHTML = '';
-    state.people.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.name;
-      select.appendChild(opt);
-    });
-    if (state.people.some(p => p.id === prev)) select.value = prev;
-  }
-
-  function showImportFeedback(text, isError) {
-    const el = $('#import-feedback');
-    el.textContent = text;
-    el.hidden = false;
-    el.classList.toggle('is-success', !isError);
-  }
-
-  function parseWorkbookRows(workbook) {
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
-
-    // Find the header row (the one with "item" as its first cell) so the
-    // instruction banner row in the template doesn't get treated as data.
-    let headerIdx = rows.findIndex(r => String(r[0] || '').trim().toLowerCase() === 'item');
-    if (headerIdx === -1) headerIdx = 0;
-
-    return rows
-      .slice(headerIdx + 1)
-      .map(r => ({
-        item: String(r[0] || '').trim(),
-        link: String(r[1] || '').trim(),
-        notes: String(r[2] || '').trim()
-      }))
-      .filter(r => r.item);
-  }
-
-  $('#import-preview-btn').addEventListener('click', () => {
-    const fileInput = $('#import-file');
-    const feedback = $('#import-feedback');
-    feedback.hidden = true;
-    $('#import-preview').hidden = true;
-
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) {
-      showImportFeedback('Choose a filled-out spreadsheet first.', true);
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const workbook = XLSX.read(e.target.result, { type: 'array' });
-        parsedImportRows = parseWorkbookRows(workbook);
-        if (!parsedImportRows.length) {
-          showImportFeedback("Couldn't find any filled-in rows — check the file and try again.", true);
-          return;
-        }
-        renderImportPreview();
-      } catch (err) {
-        showImportFeedback("Couldn't read that file — make sure it's the template .xlsx or .csv.", true);
-      }
-    };
-    reader.onerror = () => showImportFeedback("Couldn't read that file.", true);
-    reader.readAsArrayBuffer(file);
-  });
-
-  function renderImportPreview() {
-    const personName = $('#import-person option:checked') ? $('#import-person option:checked').textContent : '';
-    $('#import-preview-title').textContent = `${parsedImportRows.length} item${parsedImportRows.length === 1 ? '' : 's'} ready to add to ${personName}'s list`;
-    const rowsEl = $('#import-preview-rows');
-    rowsEl.innerHTML = '';
-    parsedImportRows.forEach(row => {
-      const div = document.createElement('div');
-      div.className = 'row';
-      div.innerHTML = `
-        <div class="row-main">
-          <div class="import-preview-item">${escapeHtml(row.item)}</div>
-          <div class="import-preview-meta">${[row.link, row.notes].filter(Boolean).map(escapeHtml).join(' · ')}</div>
-        </div>
-      `;
-      rowsEl.appendChild(div);
-    });
-    $('#import-preview').hidden = false;
-  }
-
-  $('#import-confirm-btn').addEventListener('click', async () => {
-    const personId = $('#import-person').value;
-    if (!personId || !parsedImportRows.length) return;
-    try {
-      const data = await callApi('bulkAdd', { personId, items: parsedImportRows });
-      if (data.ok) {
-        const person = state.people.find(p => p.id === personId);
-        if (person) person.items.push(...data.items);
-        showImportFeedback(`Added ${data.items.length} item${data.items.length === 1 ? '' : 's'}.`, false);
-        $('#import-preview').hidden = true;
-        $('#import-file').value = '';
-        parsedImportRows = [];
-        renderTabs();
-        flashSaved();
-      } else {
-        showImportFeedback(data.error || "Couldn't import — try again.", true);
-      }
-    } catch (err) { /* handled in callApi */ }
-  });
-
+  // ---------- Person rows ----------
   function renderRows(person) {
     const rowsEl = $('#rows');
+    rowsEl.classList.toggle('own-list', !!person.isOwn);
     rowsEl.innerHTML = '';
     const template = $('#row-template');
 
     let items = person.items;
     if (activeFilter === 'open') items = items.filter(i => !i.purchased);
     if (activeFilter === 'done') items = items.filter(i => i.purchased);
+    $('.filter-row').hidden = !!person.isOwn; // filtering by purchased makes no sense on your own masked list
 
     if (!items.length) {
-      const msg = person.items.length
-        ? "Nothing matches this filter."
-        : "Nothing on this list yet — add the first thing below.";
+      const msg = person.items.length ? "Nothing matches this filter." : "Nothing on this list yet — add the first thing below.";
       rowsEl.innerHTML = `<p class="empty-note">${msg}</p>`;
       return;
     }
@@ -597,19 +495,11 @@
       linkInput.value = item.link || '';
       const openLink = $('.row-open', node);
       function syncLink() {
-        if (item.link) {
-          openLink.href = item.link;
-          openLink.classList.add('has-link');
-        } else {
-          openLink.classList.remove('has-link');
-        }
+        if (item.link) { openLink.href = item.link; openLink.classList.add('has-link'); }
+        else { openLink.classList.remove('has-link'); }
       }
       syncLink();
-      linkInput.addEventListener('input', () => {
-        item.link = linkInput.value;
-        syncLink();
-        patch({ link: linkInput.value });
-      });
+      linkInput.addEventListener('input', () => { item.link = linkInput.value; syncLink(); patch({ link: linkInput.value }); });
 
       const notesInput = $('.row-notes', node);
       notesInput.value = item.notes || '';
@@ -641,18 +531,11 @@
     if (!text) return;
     try {
       const data = await callApi('addItem', {
-        personId: person.id,
-        item: text,
-        link: linkInput.value.trim(),
-        notes: notesInput.value.trim(),
-        purchaser: '',
-        holiday: 'Either'
+        personId: person.id, item: text, link: linkInput.value.trim(), notes: notesInput.value.trim(), purchaser: '', holiday: 'Either'
       });
       if (data.ok) {
         person.items.push(data.item);
-        itemInput.value = '';
-        linkInput.value = '';
-        notesInput.value = '';
+        itemInput.value = ''; linkInput.value = ''; notesInput.value = '';
         renderTabs();
         renderRows(person);
         flashSaved();
@@ -682,12 +565,203 @@
     } catch (err) { /* handled in callApi */ }
   });
 
+  // ---------- Import from spreadsheet ----------
+  let parsedImportRows = [];
+
+  function populateImportPersonSelect() {
+    const select = $('#import-person');
+    const prev = select.value;
+    select.innerHTML = '';
+    state.people.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + (p.isOwn ? ' (you)' : '');
+      select.appendChild(opt);
+    });
+    if (state.people.some(p => p.id === prev)) select.value = prev;
+  }
+
+  function showImportFeedback(text, isError) {
+    const el = $('#import-feedback');
+    el.textContent = text;
+    el.hidden = false;
+    el.classList.toggle('is-success', !isError);
+  }
+
+  function parseWorkbookRows(workbook) {
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+    let headerIdx = rows.findIndex(r => String(r[0] || '').trim().toLowerCase() === 'item');
+    if (headerIdx === -1) headerIdx = 0;
+    return rows.slice(headerIdx + 1)
+      .map(r => ({ item: String(r[0] || '').trim(), link: String(r[1] || '').trim(), notes: String(r[2] || '').trim() }))
+      .filter(r => r.item);
+  }
+
+  $('#import-preview-btn').addEventListener('click', () => {
+    const fileInput = $('#import-file');
+    $('#import-feedback').hidden = true;
+    $('#import-preview').hidden = true;
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) { showImportFeedback('Choose a filled-out spreadsheet first.', true); return; }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const workbook = XLSX.read(e.target.result, { type: 'array' });
+        parsedImportRows = parseWorkbookRows(workbook);
+        if (!parsedImportRows.length) {
+          showImportFeedback("Couldn't find any filled-in rows — check the file and try again.", true);
+          return;
+        }
+        renderImportPreview();
+      } catch (err) {
+        showImportFeedback("Couldn't read that file — make sure it's the template .xlsx or .csv.", true);
+      }
+    };
+    reader.onerror = () => showImportFeedback("Couldn't read that file.", true);
+    reader.readAsArrayBuffer(file);
+  });
+
+  function renderImportPreview() {
+    const opt = $('#import-person option:checked');
+    const personName = opt ? opt.textContent : '';
+    $('#import-preview-title').textContent = `${parsedImportRows.length} item${parsedImportRows.length === 1 ? '' : 's'} ready to add to ${personName}'s list`;
+    const rowsEl = $('#import-preview-rows');
+    rowsEl.innerHTML = '';
+    parsedImportRows.forEach(row => {
+      const div = document.createElement('div');
+      div.className = 'row';
+      div.innerHTML = `<div class="row-main">
+        <div class="import-preview-item">${escapeHtml(row.item)}</div>
+        <div class="import-preview-meta">${[row.link, row.notes].filter(Boolean).map(escapeHtml).join(' · ')}</div>
+      </div>`;
+      rowsEl.appendChild(div);
+    });
+    $('#import-preview').hidden = false;
+  }
+
+  $('#import-confirm-btn').addEventListener('click', async () => {
+    const personId = $('#import-person').value;
+    if (!personId || !parsedImportRows.length) return;
+    try {
+      const data = await callApi('bulkAdd', { personId, items: parsedImportRows });
+      if (data.ok) {
+        const person = state.people.find(p => p.id === personId);
+        if (person) person.items.push(...data.items);
+        showImportFeedback(`Added ${data.items.length} item${data.items.length === 1 ? '' : 's'}.`, false);
+        $('#import-preview').hidden = true;
+        $('#import-file').value = '';
+        parsedImportRows = [];
+        renderTabs();
+        flashSaved();
+      } else {
+        showImportFeedback(data.error || "Couldn't import — try again.", true);
+      }
+    } catch (err) { /* handled in callApi */ }
+  });
+
+  // ---------- Admin panel ----------
+  let adminRoster = [];
+
+  async function loadAdminRoster() {
+    try {
+      const data = await callApi('adminRoster', {});
+      adminRoster = data.people || [];
+      renderAdminRoster();
+    } catch (err) { /* handled in callApi */ }
+  }
+
+  function renderAdminRoster() {
+    const container = $('#admin-rows');
+    container.innerHTML = '';
+    adminRoster.forEach(person => {
+      const card = document.createElement('div');
+      card.className = 'admin-card';
+
+      const others = adminRoster.filter(p => p.id !== person.id);
+      const checklist = others.map(o => `
+        <label class="admin-check">
+          <input type="checkbox" data-see="${o.id}" ${person.visibleIds.includes(o.id) ? 'checked' : ''}>
+          ${escapeHtml(o.name)}
+        </label>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="admin-card-head">
+          <strong>${escapeHtml(person.name)}</strong>
+          <label class="admin-check"><input type="checkbox" class="admin-flag" ${person.isAdmin ? 'checked' : ''}> Admin</label>
+        </div>
+        <div class="admin-code-row">
+          <span class="field-label" style="margin:0;">Code:</span>
+          <code class="admin-code">${escapeHtml(person.code)}</code>
+          <button type="button" class="text-btn admin-copy">Copy</button>
+          <button type="button" class="text-btn admin-regen">New code</button>
+        </div>
+        <div class="admin-visibility">
+          <span class="field-label">Can see full purchase info for:</span>
+          <div class="admin-checklist">${checklist || '<span class="import-preview-meta">No one else yet.</span>'}</div>
+          <div class="admin-visibility-actions">
+            <button type="button" class="text-btn admin-select-all">Everyone but themself</button>
+            <button type="button" class="text-btn admin-clear">Clear all</button>
+          </div>
+        </div>
+      `;
+
+      card.querySelector('.admin-flag').addEventListener('change', async (e) => {
+        try {
+          await callApi('setAdmin', { personId: person.id, isAdmin: e.target.checked });
+          person.isAdmin = e.target.checked;
+          flashSaved();
+        } catch (err) { e.target.checked = !e.target.checked; }
+      });
+
+      card.querySelector('.admin-copy').addEventListener('click', () => {
+        navigator.clipboard && navigator.clipboard.writeText(person.code);
+        showToast(`Copied ${person.name}'s code.`);
+      });
+
+      card.querySelector('.admin-regen').addEventListener('click', async () => {
+        if (!confirm(`Generate a new code for ${person.name}? Their old code will stop working.`)) return;
+        try {
+          const data = await callApi('regenerateCode', { personId: person.id });
+          person.code = data.code;
+          renderAdminRoster();
+          flashSaved();
+        } catch (err) { /* handled in callApi */ }
+      });
+
+      function saveVisibility() {
+        const ids = $$('input[data-see]', card).filter(cb => cb.checked).map(cb => cb.dataset.see);
+        debouncedSave(`admin-vis-${person.id}`, async () => {
+          try {
+            await callApi('setPermissions', { personId: person.id, visibleIds: ids });
+            person.visibleIds = ids;
+            flashSaved();
+          } catch (err) { /* handled in callApi */ }
+        });
+      }
+
+      $$('input[data-see]', card).forEach(cb => cb.addEventListener('change', saveVisibility));
+
+      card.querySelector('.admin-select-all').addEventListener('click', () => {
+        $$('input[data-see]', card).forEach(cb => { cb.checked = true; });
+        saveVisibility();
+      });
+      card.querySelector('.admin-clear').addEventListener('click', () => {
+        $$('input[data-see]', card).forEach(cb => { cb.checked = false; });
+        saveVisibility();
+      });
+
+      container.appendChild(card);
+    });
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   }
 
   // ---------- Boot ----------
-  if (getPin()) {
+  if (getCode()) {
     showApp();
   } else {
     showLanding();

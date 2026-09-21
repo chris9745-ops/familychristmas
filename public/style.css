@@ -293,6 +293,69 @@ body{
 }
 #import-confirm-btn:hover{ background: var(--cranberry-deep); }
 
+/* ---------- Admin panel ---------- */
+.admin-rows{
+  display:flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.admin-card{
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+.admin-card-head{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.admin-card-head strong{
+  font-family: "Fraunces", serif;
+  font-size: 17px;
+}
+.admin-check{
+  display:inline-flex;
+  align-items:center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.admin-code-row{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 12px;
+}
+.admin-code{
+  font-family: "Public Sans", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink);
+  background: var(--sage-bg);
+  padding: 3px 8px;
+  border-radius: var(--radius);
+}
+.admin-visibility .field-label{ margin: 0 0 8px; }
+.admin-checklist{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-bottom: 10px;
+}
+.admin-visibility-actions{
+  display:flex;
+  gap: 14px;
+}
+
 /* ---------- Landing (public quick-add + countdown) ---------- */
 .landing{
   min-height: 100vh;
@@ -589,6 +652,19 @@ button{
   opacity: .7;
   margin-left: 6px;
 }
+.you-tag{
+  font-family: "Public Sans", sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--brass);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 5px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
 .add-tab{
   margin-top: 10px;
   text-align:left;
@@ -627,11 +703,27 @@ button{
 }
 .text-btn.danger:hover{ color: var(--cranberry-deep); }
 
+.own-list-banner{
+  background: var(--sage-bg);
+  border: 1px solid var(--sage);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 12px 14px;
+  margin: 4px 0 18px;
+}
+.rows.own-list .row-check,
+.rows.own-list .row-purchaser{
+  display: none;
+}
+
 .filter-row{
   display:flex;
   gap: 8px;
   margin: 14px 0 18px;
 }
+.filter-row[hidden]{ display:none; }
 .filter-chip{
   background: transparent;
   border: 1px solid var(--rule);
