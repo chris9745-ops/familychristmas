@@ -6,6 +6,7 @@ const DATA_KEY = 'data-2026';
 
 const DEFAULT_NAMES = ['Milo', 'Colby', 'Meredith', 'Ethan', 'Emma', 'Alyssa', 'Colin', 'Amber', 'Misc Adults'];
 const DEFAULT_ADMINS = ['Chris', 'Hollie'];
+const DEFAULT_PURCHASERS = ['Sharon', 'KJ', 'Hollie', 'Jody', 'Chris', 'Jill'];
 
 function masterPin() {
   return process.env.FAMILY_PIN || null;
@@ -77,6 +78,10 @@ function ensureMigrated(raw) {
       changed = true;
     }
   });
+  if (!Array.isArray(data.purchasers)) {
+    data.purchasers = DEFAULT_PURCHASERS.slice();
+    changed = true;
+  }
   return { data, changed };
 }
 
@@ -142,7 +147,7 @@ exports.handler = async (event) => {
             : it)
         };
       });
-    return json(200, { viewer: { id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin }, people });
+    return json(200, { viewer: { id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin }, people, purchasers: data.purchasers });
   }
 
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed.' });
@@ -302,6 +307,27 @@ exports.handler = async (event) => {
       person.code = code;
       await saveData(store, data);
       return json(200, { ok: true });
+    }
+
+    if (action === 'addPurchaser') {
+      requireAdmin();
+      const name = clean(body.name, 40);
+      if (!name) return json(400, { error: 'Name required.' });
+      if (data.purchasers.some(p => p.toLowerCase() === name.toLowerCase())) {
+        return json(400, { error: 'That name is already on the list.' });
+      }
+      if (data.purchasers.length >= 40) return json(400, { error: 'That\'s a lot of purchasers — remove one first.' });
+      data.purchasers.push(name);
+      await saveData(store, data);
+      return json(200, { ok: true, purchasers: data.purchasers });
+    }
+
+    if (action === 'removePurchaser') {
+      requireAdmin();
+      const name = clean(body.name, 40);
+      data.purchasers = data.purchasers.filter(p => p !== name);
+      await saveData(store, data);
+      return json(200, { ok: true, purchasers: data.purchasers });
     }
   } catch (err) {
     if (err && err.status) return json(err.status, { error: err.error });

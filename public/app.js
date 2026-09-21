@@ -198,7 +198,7 @@
       return;
     }
     const data = await res.json();
-    state = { people: data.people };
+    state = { people: data.people, purchasers: data.purchasers || [] };
     viewer = data.viewer;
     if (!activePersonId || !state.people.some(p => p.id === activePersonId)) {
       activePersonId = state.people.length ? state.people[0].id : null;
@@ -209,6 +209,37 @@
 
   function currentPerson() {
     return state.people.find(p => p.id === activePersonId);
+  }
+
+  function populateRowPurchaserSelect(select, currentValue) {
+    select.innerHTML = '<option value="">Who\'s getting it?</option>';
+    (state.purchasers || []).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+    if (currentValue && !(state.purchasers || []).includes(currentValue)) {
+      const opt = document.createElement('option');
+      opt.value = currentValue;
+      opt.textContent = currentValue;
+      select.appendChild(opt);
+    }
+    select.value = currentValue || '';
+  }
+
+  function populateOverviewPurchaserFilter() {
+    const select = $('#ov-purchaser');
+    const prev = select.value || 'all';
+    select.innerHTML = '<option value="all">Any purchaser</option><option value="">Unassigned</option>';
+    (state.purchasers || []).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+    const validValues = ['all', ''].concat(state.purchasers || []);
+    select.value = validValues.includes(prev) ? prev : 'all';
   }
 
   // ---------- Tabs ----------
@@ -318,6 +349,7 @@
 
   function renderOverview() {
     populateOverviewPersonFilter();
+    populateOverviewPurchaserFilter();
     const visiblePeople = state.people.filter(p => !p.isOwn); // your own list is masked — excluded from stats
 
     let allItems = [];
@@ -403,7 +435,7 @@
       itemInput.readOnly = true;
 
       const purchaserSelect = $('.row-purchaser', node);
-      purchaserSelect.value = item.purchaser || '';
+      populateRowPurchaserSelect(purchaserSelect, item.purchaser || '');
       purchaserSelect.addEventListener('change', () => patch({ purchaser: purchaserSelect.value }));
 
       const holidaySelect = $('.row-holiday', node);
@@ -484,7 +516,7 @@
       itemInput.addEventListener('input', () => patch({ item: itemInput.value }));
 
       const purchaserSelect = $('.row-purchaser', node);
-      purchaserSelect.value = item.purchaser || '';
+      populateRowPurchaserSelect(purchaserSelect, item.purchaser || '');
       purchaserSelect.addEventListener('change', () => patch({ purchaser: purchaserSelect.value }));
 
       const holidaySelect = $('.row-holiday', node);
@@ -664,12 +696,61 @@
   let adminRoster = [];
 
   async function loadAdminRoster() {
+    renderPurchaserChips();
     try {
       const data = await callApi('adminRoster', {});
       adminRoster = data.people || [];
       renderAdminRoster();
     } catch (err) { /* handled in callApi */ }
   }
+
+  function renderPurchaserChips() {
+    const container = $('#purchaser-chips');
+    const list = state.purchasers || [];
+    if (!list.length) {
+      container.innerHTML = '<span class="import-preview-meta">No purchasers yet — add one below.</span>';
+      return;
+    }
+    container.innerHTML = '';
+    list.forEach(name => {
+      const chip = document.createElement('span');
+      chip.className = 'purchaser-chip';
+      chip.innerHTML = `${escapeHtml(name)} `;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.title = 'Remove';
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', async () => {
+        if (!confirm(`Remove ${name} from the purchaser list? Items already assigned to them keep showing "${name}".`)) return;
+        try {
+          const data = await callApi('removePurchaser', { name });
+          state.purchasers = data.purchasers;
+          renderPurchaserChips();
+          flashSaved();
+        } catch (err) { /* handled in callApi */ }
+      });
+      chip.appendChild(removeBtn);
+      container.appendChild(chip);
+    });
+  }
+
+  $('#add-purchaser-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#add-purchaser-input');
+    const name = input.value.trim();
+    if (!name) return;
+    try {
+      const data = await callApi('addPurchaser', { name });
+      if (data.ok) {
+        state.purchasers = data.purchasers;
+        input.value = '';
+        renderPurchaserChips();
+        flashSaved();
+      } else {
+        showToast(data.error || "Couldn't add that name.");
+      }
+    } catch (err) { /* handled in callApi */ }
+  });
 
   function renderAdminRoster() {
     const container = $('#admin-rows');

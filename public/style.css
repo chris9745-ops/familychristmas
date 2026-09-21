@@ -355,6 +355,55 @@ body{
   display:flex;
   gap: 14px;
 }
+.purchaser-chips{
+  display:flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.purchaser-chip{
+  display:inline-flex;
+  align-items:center;
+  gap: 6px;
+  background: var(--sage-bg);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+}
+.purchaser-chip button{
+  background:none;
+  border:none;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.purchaser-chip button:hover{ color: var(--cranberry-deep); }
+.add-purchaser-form{
+  display:flex;
+  gap: 8px;
+  max-width: 320px;
+}
+.add-purchaser-form input{
+  flex:1;
+  font-family: "Public Sans", sans-serif;
+  font-size: 13.5px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.add-purchaser-form button{
+  background: var(--sage);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.add-purchaser-form button:hover{ background: #5C6650; }
 
 /* ---------- Landing (public quick-add + countdown) ---------- */
 .landing{

@@ -135,12 +135,6 @@
             <select id="ov-purchaser">
               <option value="all">Any purchaser</option>
               <option value="">Unassigned</option>
-              <option value="Sharon">Sharon</option>
-              <option value="KJ">KJ</option>
-              <option value="Hollie">Hollie</option>
-              <option value="Jody">Jody</option>
-              <option value="Chris">Chris</option>
-              <option value="Jill">Jill</option>
             </select>
             <select id="ov-holiday">
               <option value="all">Christmas &amp; birthdays</option>
@@ -194,6 +188,17 @@
           <p class="import-intro">
             Each person has their own code to log in as themselves. Choose who they're allowed to see full purchase info for — everyone's own list is always hidden from themselves, no matter what.
           </p>
+
+          <div class="admin-card">
+            <div class="admin-card-head"><strong>Purchasers</strong></div>
+            <p class="import-preview-meta" style="margin-bottom:12px;">These names fill the "Who's getting it?" dropdown on every item.</p>
+            <div id="purchaser-chips" class="purchaser-chips"></div>
+            <form id="add-purchaser-form" class="add-purchaser-form" autocomplete="off">
+              <input id="add-purchaser-input" type="text" placeholder="Add a name…" maxlength="40" required>
+              <button type="submit">Add</button>
+            </form>
+          </div>
+
           <div id="admin-rows" class="admin-rows"></div>
         </div>
       </main>
@@ -208,12 +213,6 @@
         <div class="row-meta">
           <select class="row-purchaser">
             <option value="">Who's getting it?</option>
-            <option value="Sharon">Sharon</option>
-            <option value="KJ">KJ</option>
-            <option value="Hollie">Hollie</option>
-            <option value="Jody">Jody</option>
-            <option value="Chris">Chris</option>
-            <option value="Jill">Jill</option>
           </select>
           <select class="row-holiday">
             <option value="Either">Either</option>
