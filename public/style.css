@@ -576,7 +576,7 @@ body{
   margin: 12px 0 5px;
 }
 .field-label:first-child{ margin-top: 0; }
-.quickadd-card input, .quickadd-card select{
+.quickadd-card input, .quickadd-card select, .quickadd-card textarea{
   font-family: "Public Sans", sans-serif;
   font-size: 14.5px;
   padding: 9px 11px;
@@ -1028,7 +1028,7 @@ button{
   gap: 8px;
   flex-wrap: wrap;
 }
-.add-row input{
+.add-row input, .add-row textarea{
   font-family: "Public Sans", sans-serif;
   font-size: 14px;
   padding: 10px 12px;
@@ -1088,3 +1088,16 @@ button{
 @media (prefers-reduced-motion: reduce){
   *{ animation: none !important; transition: none !important; }
 }
+
+/* Auto-growing text areas: long entries wrap and stay fully visible */
+textarea.autosize{
+  resize: none;
+  overflow: hidden;
+  line-height: 1.35;
+  display: block;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+.row-item{ font-family: "Fraunces", serif; }
+.row-notes{ font-family: "Public Sans", sans-serif; }
+.add-row textarea, .quickadd-card textarea{ font-family: "Public Sans", sans-serif; }

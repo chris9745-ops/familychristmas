@@ -33,13 +33,13 @@
         <select id="quick-person" required></select>
 
         <label class="field-label" for="quick-item">What do you want?</label>
-        <input id="quick-item" type="text" placeholder="Be specific — size, color, version…" required>
+        <textarea id="quick-item" class="autosize" rows="1" maxlength="300" placeholder="Be specific — size, color, version…" required></textarea>
 
         <label class="field-label" for="quick-link">Link (optional)</label>
         <input id="quick-link" type="url" placeholder="Paste a link if you found it somewhere">
 
         <label class="field-label" for="quick-notes">Notes (optional)</label>
-        <input id="quick-notes" type="text" placeholder="Anything else to know?">
+        <textarea id="quick-notes" class="autosize" rows="1" maxlength="500" placeholder="Anything else to know?"></textarea>
 
         <button type="submit">Add to my list</button>
       </form>
@@ -114,9 +114,9 @@
 
           <form id="add-form" class="add-row" autocomplete="off">
             <div class="add-row-fields">
-              <input id="add-item" type="text" placeholder="Add something to the list…" required>
+              <textarea id="add-item" class="autosize" rows="1" maxlength="300" placeholder="Add something to the list…" required></textarea>
               <input id="add-link" type="url" placeholder="Link (optional)">
-              <input id="add-notes" type="text" placeholder="Notes (optional)">
+              <textarea id="add-notes" class="autosize" rows="1" maxlength="500" placeholder="Notes (optional)"></textarea>
             </div>
             <button type="submit">Add</button>
           </form>
@@ -244,7 +244,7 @@
     <div class="row">
       <input type="checkbox" class="row-check" title="Mark as purchased">
       <div class="row-main">
-        <input type="text" class="row-item" placeholder="Item">
+        <textarea class="row-item autosize" rows="1" maxlength="300" placeholder="Item"></textarea>
         <div class="row-meta">
           <select class="row-purchaser">
             <option value="">Who's getting it?</option>
@@ -256,7 +256,7 @@
           </select>
           <input type="url" class="row-link" placeholder="Link (optional)">
         </div>
-        <input type="text" class="row-notes" placeholder="Notes (size, color, etc.)">
+        <textarea class="row-notes autosize" rows="1" maxlength="500" placeholder="Notes (size, color, etc.)"></textarea>
       </div>
       <a class="row-open" target="_blank" rel="noopener" title="Open link">↗</a>
       <button class="row-delete" title="Remove item">×</button>

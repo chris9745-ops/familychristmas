@@ -68,6 +68,33 @@
   updateCountdown();
   setInterval(updateCountdown, 1000);
 
+  // ---------- Auto-growing text areas ----------
+  function autosize(el) {
+    el.style.height = 'auto';
+    if (el.scrollHeight) el.style.height = el.scrollHeight + 'px';
+  }
+  function autosizeAll() {
+    requestAnimationFrame(() => $$('textarea.autosize').forEach(autosize));
+  }
+  document.addEventListener('input', (e) => {
+    if (e.target.matches && e.target.matches('textarea.autosize')) autosize(e.target);
+  });
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!(t.matches && t.matches('textarea.autosize')) || e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault(); // single-line entries: Enter submits (add forms) or just finishes editing
+    const form = t.closest('form');
+    if (form) form.requestSubmit(); else t.blur();
+  });
+  window.addEventListener('resize', autosizeAll);
+  // Re-fit whenever rows are (re)built or a view is shown/hidden (hidden textareas measure 0).
+  let autosizeQueued = false;
+  new MutationObserver(() => {
+    if (autosizeQueued) return;
+    autosizeQueued = true;
+    requestAnimationFrame(() => { autosizeQueued = false; $$('textarea.autosize').forEach(autosize); });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+
   // ---------- Public quick-add ----------
   async function populateQuickPersonList() {
     try {
@@ -107,6 +134,7 @@
         $('#quick-item').value = '';
         $('#quick-link').value = '';
         $('#quick-notes').value = '';
+        autosizeAll();
         msg.textContent = 'Added! 🎁';
         msg.hidden = false;
       } else {
@@ -578,6 +606,7 @@
       if (data.ok) {
         person.items.push(data.item);
         itemInput.value = ''; linkInput.value = ''; notesInput.value = '';
+        autosizeAll();
         renderTabs();
         renderRows(person);
         flashSaved();
