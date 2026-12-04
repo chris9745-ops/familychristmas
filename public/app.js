@@ -3,9 +3,9 @@
   const CODE_KEY = 'family-list-code-2026';
 
   let state = { people: [] };
-  let viewer = null; // { id, name, isAdmin }
+  let viewer = null; // { id, name, isAdmin, isPlanner }
   let activePersonId = null;
-  let viewMode = 'overview'; // 'person' | 'overview' | 'import' | 'admin'
+  let viewMode = 'overview'; // 'person' | 'overview' | 'import' | 'admin' | 'planning'
   let activeFilter = 'all';
   const overviewFilters = { person: 'all', purchaser: 'all', holiday: 'all', status: 'all', search: '' };
   const saveTimers = {};
@@ -137,7 +137,7 @@
       const data = await res.json();
       if (data.ok) {
         localStorage.setItem(CODE_KEY, candidate);
-        viewer = { id: data.id, name: data.name, isAdmin: data.isAdmin };
+        viewer = { id: data.id, name: data.name, isAdmin: data.isAdmin, isPlanner: data.isPlanner };
         await showApp();
       } else {
         errorEl.textContent = "That's not it — try again.";
@@ -198,7 +198,7 @@
       return;
     }
     const data = await res.json();
-    state = { people: data.people, purchasers: data.purchasers || [] };
+    state = { people: data.people, purchasers: data.purchasers || [], planning: data.planning || null };
     viewer = data.viewer;
     if (!activePersonId || !state.people.some(p => p.id === activePersonId)) {
       activePersonId = state.people.length ? state.people[0].id : null;
@@ -267,6 +267,14 @@
       tabsEl.appendChild(adminBtn);
     }
 
+    if (viewer && viewer.isPlanner) {
+      const planBtn = document.createElement('button');
+      planBtn.className = 'tab tab-overview' + (viewMode === 'planning' ? ' is-active' : '');
+      planBtn.textContent = '🎁 Parents Planning';
+      planBtn.addEventListener('click', () => { viewMode = 'planning'; renderTabs(); renderSheet(); });
+      tabsEl.appendChild(planBtn);
+    }
+
     tabsEl.appendChild(document.createElement('hr')).className = 'tabs-divider';
 
     state.people.forEach(person => {
@@ -316,10 +324,12 @@
     $('#overview-view').hidden = viewMode !== 'overview';
     $('#import-view').hidden = viewMode !== 'import';
     $('#admin-view').hidden = viewMode !== 'admin';
+    $('#planning-view').hidden = viewMode !== 'planning';
 
     if (viewMode === 'overview') { renderOverview(); return; }
     if (viewMode === 'import') { populateImportPersonSelect(); return; }
     if (viewMode === 'admin') { loadAdminRoster(); return; }
+    if (viewMode === 'planning') { renderPlanning(); return; }
 
     const person = currentPerson();
     if (!person) {
@@ -767,17 +777,25 @@
         </label>
       `).join('');
 
+      const codeHidden = person.code === null;
+      const codeRowHtml = codeHidden
+        ? `<div class="admin-code-row">
+            <span class="field-label" style="margin:0;">Code:</span>
+            <span class="import-preview-meta">hidden from you</span>
+          </div>`
+        : `<div class="admin-code-row">
+            <span class="field-label" style="margin:0;">Code:</span>
+            <code class="admin-code">${escapeHtml(person.code)}</code>
+            <button type="button" class="text-btn admin-copy">Copy</button>
+            <button type="button" class="text-btn admin-regen">New code</button>
+          </div>`;
+
       card.innerHTML = `
         <div class="admin-card-head">
           <strong>${escapeHtml(person.name)}</strong>
           <label class="admin-check"><input type="checkbox" class="admin-flag" ${person.isAdmin ? 'checked' : ''}> Admin</label>
         </div>
-        <div class="admin-code-row">
-          <span class="field-label" style="margin:0;">Code:</span>
-          <code class="admin-code">${escapeHtml(person.code)}</code>
-          <button type="button" class="text-btn admin-copy">Copy</button>
-          <button type="button" class="text-btn admin-regen">New code</button>
-        </div>
+        ${codeRowHtml}
         <div class="admin-visibility">
           <span class="field-label">Can see full purchase info for:</span>
           <div class="admin-checklist">${checklist || '<span class="import-preview-meta">No one else yet.</span>'}</div>
@@ -796,20 +814,22 @@
         } catch (err) { e.target.checked = !e.target.checked; }
       });
 
-      card.querySelector('.admin-copy').addEventListener('click', () => {
-        navigator.clipboard && navigator.clipboard.writeText(person.code);
-        showToast(`Copied ${person.name}'s code.`);
-      });
+      if (!codeHidden) {
+        card.querySelector('.admin-copy').addEventListener('click', () => {
+          navigator.clipboard && navigator.clipboard.writeText(person.code);
+          showToast(`Copied ${person.name}'s code.`);
+        });
 
-      card.querySelector('.admin-regen').addEventListener('click', async () => {
-        if (!confirm(`Generate a new code for ${person.name}? Their old code will stop working.`)) return;
-        try {
-          const data = await callApi('regenerateCode', { personId: person.id });
-          person.code = data.code;
-          renderAdminRoster();
-          flashSaved();
-        } catch (err) { /* handled in callApi */ }
-      });
+        card.querySelector('.admin-regen').addEventListener('click', async () => {
+          if (!confirm(`Generate a new code for ${person.name}? Their old code will stop working.`)) return;
+          try {
+            const data = await callApi('regenerateCode', { personId: person.id });
+            person.code = data.code;
+            renderAdminRoster();
+            flashSaved();
+          } catch (err) { /* handled in callApi */ }
+        });
+      }
 
       function saveVisibility() {
         const ids = $$('input[data-see]', card).filter(cb => cb.checked).map(cb => cb.dataset.see);
@@ -836,6 +856,186 @@
       container.appendChild(card);
     });
   }
+
+  // ---------- Parents Planning (private — Chris & Jill only) ----------
+  function currentPlanning() {
+    return state.planning || { columns: [], rows: [] };
+  }
+
+  function renderPlanning() {
+    const planning = currentPlanning();
+    const headerRow = $('#planning-header-row');
+    Array.from(headerRow.querySelectorAll('.planning-col-head')).forEach(el => el.remove());
+
+    planning.columns.forEach(col => {
+      const th = document.createElement('th');
+      th.className = 'planning-col-head';
+      th.innerHTML = `
+        <input type="text" class="planning-col-input" value="${escapeHtml(col.label)}" maxlength="40">
+        <button type="button" class="planning-col-remove" title="Remove column">×</button>
+      `;
+      const input = th.querySelector('.planning-col-input');
+      input.addEventListener('change', async () => {
+        const label = input.value.trim() || col.label;
+        input.value = label;
+        col.label = label;
+        try {
+          await callApi('planningRenameColumn', { columnId: col.id, label });
+          flashSaved();
+        } catch (err) { /* handled in callApi */ }
+      });
+      th.querySelector('.planning-col-remove').addEventListener('click', async () => {
+        if (!confirm(`Remove the "${col.label}" column? This removes it from every category.`)) return;
+        try {
+          await callApi('planningDeleteColumn', { columnId: col.id });
+          planning.columns = planning.columns.filter(c => c.id !== col.id);
+          planning.rows.forEach(r => { if (r.cells) delete r.cells[col.id]; });
+          renderPlanning();
+          flashSaved();
+        } catch (err) { /* handled in callApi */ }
+      });
+      headerRow.appendChild(th);
+    });
+
+    const body = $('#planning-body');
+    body.innerHTML = '';
+
+    if (!planning.rows.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = planning.columns.length + 1;
+      td.className = 'empty-note';
+      td.textContent = planning.columns.length
+        ? 'No categories yet — add one above, like "Stuffy" or "Big item".'
+        : 'Add a column for each person, then a category to start comparing.';
+      tr.appendChild(td);
+      body.appendChild(tr);
+    } else {
+      planning.rows.forEach(row => {
+        const tr = document.createElement('tr');
+
+        const rowHead = document.createElement('th');
+        rowHead.className = 'planning-row-head';
+        rowHead.innerHTML = `
+          <input type="text" class="planning-row-input" value="${escapeHtml(row.category)}" maxlength="60">
+          <button type="button" class="planning-row-remove" title="Remove category">×</button>
+        `;
+        const rowInput = rowHead.querySelector('.planning-row-input');
+        rowInput.addEventListener('change', async () => {
+          const category = rowInput.value.trim() || row.category;
+          rowInput.value = category;
+          row.category = category;
+          try {
+            await callApi('planningRenameRow', { rowId: row.id, category });
+            flashSaved();
+          } catch (err) { /* handled in callApi */ }
+        });
+        rowHead.querySelector('.planning-row-remove').addEventListener('click', async () => {
+          if (!confirm(`Remove the "${row.category}" row?`)) return;
+          try {
+            await callApi('planningDeleteRow', { rowId: row.id });
+            planning.rows = planning.rows.filter(r => r.id !== row.id);
+            renderPlanning();
+            flashSaved();
+          } catch (err) { /* handled in callApi */ }
+        });
+        tr.appendChild(rowHead);
+
+        planning.columns.forEach(col => {
+          const td = document.createElement('td');
+          td.className = 'planning-cell';
+          const cell = (row.cells && row.cells[col.id]) || { item: '', cost: null, done: false };
+          td.innerHTML = `
+            <input type="text" class="planning-cell-item" placeholder="Item" value="${escapeHtml(cell.item || '')}">
+            <div class="planning-cell-meta">
+              <input type="number" class="planning-cell-cost" placeholder="$" min="0" step="0.01" value="${cell.cost != null ? cell.cost : ''}">
+              <label class="planning-cell-done"><input type="checkbox" ${cell.done ? 'checked' : ''}> bought</label>
+            </div>
+          `;
+          function patchCell(fields) {
+            Object.assign(cell, fields);
+            if (!row.cells) row.cells = {};
+            row.cells[col.id] = cell;
+            const key = `plan:${row.id}:${col.id}:${Object.keys(fields)[0]}`;
+            debouncedSave(key, async () => {
+              try {
+                await callApi('planningUpdateCell', { rowId: row.id, columnId: col.id, patch: fields });
+                flashSaved();
+                renderPlanningTotals();
+              } catch (err) { /* handled in callApi */ }
+            });
+          }
+          td.querySelector('.planning-cell-item').addEventListener('input', (e) => patchCell({ item: e.target.value }));
+          td.querySelector('.planning-cell-cost').addEventListener('input', (e) => {
+            patchCell({ cost: e.target.value === '' ? null : Number(e.target.value) });
+          });
+          td.querySelector('.planning-cell-done input').addEventListener('change', (e) => patchCell({ done: e.target.checked }));
+          tr.appendChild(td);
+        });
+
+        body.appendChild(tr);
+      });
+    }
+
+    renderPlanningTotals();
+  }
+
+  function renderPlanningTotals() {
+    const planning = currentPlanning();
+    const totalsRow = $('#planning-totals-row');
+    Array.from(totalsRow.querySelectorAll('.planning-total-cell')).forEach(el => el.remove());
+    planning.columns.forEach(col => {
+      const sum = planning.rows.reduce((acc, row) => {
+        const cell = row.cells && row.cells[col.id];
+        const cost = cell && typeof cell.cost === 'number' ? cell.cost : 0;
+        return acc + cost;
+      }, 0);
+      const th = document.createElement('th');
+      th.className = 'planning-total-cell';
+      th.textContent = `$${sum.toFixed(2)}`;
+      totalsRow.appendChild(th);
+    });
+  }
+
+  $('#planning-add-row-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#planning-add-row-input');
+    const category = input.value.trim();
+    if (!category) return;
+    try {
+      const data = await callApi('planningAddRow', { category });
+      if (data.ok) {
+        state.planning.rows.push(data.row);
+        input.value = '';
+        renderPlanning();
+        flashSaved();
+      } else {
+        showToast(data.error || "Couldn't add that.");
+      }
+    } catch (err) { /* handled in callApi */ }
+  });
+
+  $('#planning-add-column-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#planning-add-column-input');
+    const label = input.value.trim();
+    if (!label) return;
+    try {
+      const data = await callApi('planningAddColumn', { label });
+      if (data.ok) {
+        state.planning.columns.push(data.column);
+        state.planning.rows.forEach(r => {
+          if (!r.cells) r.cells = {};
+          if (!r.cells[data.column.id]) r.cells[data.column.id] = { item: '', cost: null, done: false };
+        });
+        input.value = '';
+        renderPlanning();
+        flashSaved();
+      } else {
+        showToast(data.error || "Couldn't add that.");
+      }
+    } catch (err) { /* handled in callApi */ }
+  });
 
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

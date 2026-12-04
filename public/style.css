@@ -405,6 +405,135 @@ body{
 }
 .add-purchaser-form button:hover{ background: #5C6650; }
 
+/* ---------- Parents Planning (private) ---------- */
+.planning-table-wrap{
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+.planning-table{
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 480px;
+  background: #fff;
+}
+.planning-table th, .planning-table td{
+  border: 1px solid var(--rule);
+  padding: 8px 10px;
+  vertical-align: top;
+  text-align: left;
+}
+.planning-corner{
+  background: var(--sage-bg);
+  min-width: 170px;
+}
+.planning-col-head{
+  background: var(--sage-bg);
+  min-width: 170px;
+}
+.planning-col-head, .planning-row-head{
+  display: table-cell;
+}
+.planning-col-head{
+  position: relative;
+}
+.planning-col-head .planning-col-input,
+.planning-row-head .planning-row-input{
+  font-family: "Fraunces", serif;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  width: calc(100% - 20px);
+  padding: 2px 0;
+}
+.planning-col-head .planning-col-input:focus,
+.planning-row-head .planning-row-input:focus{ outline: none; border-bottom: 1px solid var(--brass); }
+.planning-col-remove, .planning-row-remove{
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.planning-col-remove:hover, .planning-row-remove:hover{ color: var(--cranberry-deep); }
+.planning-row-head{
+  background: var(--sage-bg);
+  min-width: 150px;
+  position: relative;
+  padding-right: 24px !important;
+}
+.planning-cell{
+  min-width: 170px;
+}
+.planning-cell-item{
+  font-family: "Public Sans", sans-serif;
+  font-size: 13.5px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  width: 100%;
+  padding: 2px 0;
+  margin-bottom: 6px;
+}
+.planning-cell-item:focus{ outline: none; border-bottom: 1px solid var(--brass); }
+.planning-cell-meta{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.planning-cell-cost{
+  font-family: "Public Sans", sans-serif;
+  font-size: 13px;
+  width: 72px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+  background: #fff;
+}
+.planning-cell-done{
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.planning-add-inline{
+  display: flex;
+  gap: 6px;
+}
+.planning-add-inline input{
+  font-family: "Public Sans", sans-serif;
+  font-size: 12.5px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 4px 7px;
+  width: 120px;
+}
+.planning-add-inline button{
+  background: var(--sage);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  font-weight: 700;
+}
+#planning-totals-row th{
+  background: var(--sage-bg);
+  font-family: "Fraunces", serif;
+  font-weight: 600;
+}
+.planning-total-cell{
+  color: var(--ink);
+}
+
 /* ---------- Landing (public quick-add + countdown) ---------- */
 .landing{
   min-height: 100vh;

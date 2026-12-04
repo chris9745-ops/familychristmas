@@ -7,6 +7,10 @@ const DATA_KEY = 'data-2026';
 const DEFAULT_NAMES = ['Milo', 'Colby', 'Meredith', 'Ethan', 'Emma', 'Alyssa', 'Colin', 'Amber', 'Misc Adults'];
 const DEFAULT_ADMINS = ['Chris', 'Hollie'];
 const DEFAULT_PURCHASERS = ['Sharon', 'KJ', 'Hollie', 'Jody', 'Chris', 'Jill'];
+// Planners can see the private parents-only planning board. Deliberately separate from
+// isAdmin — Hollie is an admin but is NOT a planner, and must never see this exists.
+const DEFAULT_PLANNERS = ['Chris', 'Jill'];
+const DEFAULT_PLANNING_COLUMNS = ['Meredith', 'Colby', 'Milo'];
 
 function masterPin() {
   return process.env.FAMILY_PIN || null;
@@ -41,6 +45,19 @@ function clean(str, max) {
   return String(str || '').trim().slice(0, max || 500);
 }
 
+function cleanCost(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  if (!Number.isFinite(num)) return null;
+  return Math.max(0, Math.min(100000, Math.round(num * 100) / 100));
+}
+
+function ensureCell(row, columnId) {
+  if (!row.cells) row.cells = {};
+  if (!row.cells[columnId]) row.cells[columnId] = { item: '', cost: null, done: false };
+  return row.cells[columnId];
+}
+
 function parseBody(event) {
   try { return JSON.parse(event.body || '{}'); } catch (e) { return null; }
 }
@@ -69,17 +86,36 @@ function ensureMigrated(raw) {
   data.people.forEach(p => {
     if (!p.code) { p.code = genCode(); changed = true; }
     if (typeof p.isAdmin !== 'boolean') { p.isAdmin = false; changed = true; }
+    if (typeof p.isPlanner !== 'boolean') {
+      // One-time bootstrap: whoever already matches a default-planner name becomes a
+      // planner now; everyone else defaults to false, same pattern as isAdmin above.
+      p.isPlanner = DEFAULT_PLANNERS.some(n => n.toLowerCase() === p.name.toLowerCase());
+      changed = true;
+    }
     if (!Array.isArray(p.visibleIds)) { p.visibleIds = []; changed = true; }
     if (!Array.isArray(p.items)) { p.items = []; changed = true; }
   });
   DEFAULT_ADMINS.forEach(name => {
     if (!data.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-      data.people.push({ id: newId(), name, code: genCode(), isAdmin: true, visibleIds: [], items: [] });
+      data.people.push({ id: newId(), name, code: genCode(), isAdmin: true, isPlanner: false, visibleIds: [], items: [] });
+      changed = true;
+    }
+  });
+  DEFAULT_PLANNERS.forEach(name => {
+    if (!data.people.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+      data.people.push({ id: newId(), name, code: genCode(), isAdmin: false, isPlanner: true, visibleIds: [], items: [] });
       changed = true;
     }
   });
   if (!Array.isArray(data.purchasers)) {
     data.purchasers = DEFAULT_PURCHASERS.slice();
+    changed = true;
+  }
+  if (!data.planning || typeof data.planning !== 'object' || !Array.isArray(data.planning.columns)) {
+    data.planning = {
+      columns: DEFAULT_PLANNING_COLUMNS.map(label => ({ id: newId(), label })),
+      rows: []
+    };
     changed = true;
   }
   return { data, changed };
@@ -96,11 +132,11 @@ function findViewer(data, code) {
   if (!code) return null;
   const mp = masterPin();
   if (mp && code === mp) {
-    return { id: 'master', name: 'Admin override', isAdmin: true, visibleIds: data.people.map(p => p.id), isMaster: true };
+    return { id: 'master', name: 'Admin override', isAdmin: true, isPlanner: true, visibleIds: data.people.map(p => p.id), isMaster: true };
   }
   const person = data.people.find(p => p.code === code);
   if (!person) return null;
-  return { id: person.id, name: person.name, isAdmin: !!person.isAdmin, visibleIds: person.visibleIds || [], isMaster: false };
+  return { id: person.id, name: person.name, isAdmin: !!person.isAdmin, isPlanner: !!person.isPlanner, visibleIds: person.visibleIds || [], isMaster: false };
 }
 
 function canSee(viewer, personId) {
@@ -121,7 +157,7 @@ exports.handler = async (event) => {
     const data = await loadData(store);
     const viewer = findViewer(data, clean(body.code, 50));
     if (!viewer) return json(200, { ok: false });
-    return json(200, { ok: true, id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin });
+    return json(200, { ok: true, id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin, isPlanner: viewer.isPlanner });
   }
 
   // Public, unauthenticated GET: names only, for the quick-add dropdown. No items, no codes.
@@ -147,7 +183,11 @@ exports.handler = async (event) => {
             : it)
         };
       });
-    return json(200, { viewer: { id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin }, people, purchasers: data.purchasers });
+    const responseBody = { viewer: { id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin, isPlanner: viewer.isPlanner }, people, purchasers: data.purchasers };
+    // Planning data is only ever included in the response for an actual planner — a
+    // non-planner (including other admins) never receives this key, not even empty.
+    if (viewer.isPlanner) responseBody.planning = data.planning;
+    return json(200, responseBody);
   }
 
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed.' });
@@ -180,6 +220,10 @@ exports.handler = async (event) => {
   }
   function requireAdmin() {
     if (!viewer.isAdmin) throw { status: 403, error: 'Admins only.' };
+  }
+  function requirePlanner() {
+    // Deliberately 404, not 403: a non-planner should see no sign this exists at all.
+    if (!viewer.isPlanner) throw { status: 404, error: 'Not found.' };
   }
 
   try {
@@ -263,7 +307,16 @@ exports.handler = async (event) => {
     if (action === 'adminRoster') {
       requireAdmin();
       return json(200, {
-        people: data.people.map(p => ({ id: p.id, name: p.name, code: p.code, isAdmin: !!p.isAdmin, visibleIds: p.visibleIds || [] }))
+        people: data.people.map(p => ({
+          id: p.id,
+          name: p.name,
+          // A planner's code is never shown to an admin who isn't also a planner — otherwise
+          // any admin could read it here and log in as that person to reach the private
+          // planning board. The name and admin flag are still visible either way.
+          code: (p.isPlanner && !viewer.isPlanner) ? null : p.code,
+          isAdmin: !!p.isAdmin,
+          visibleIds: p.visibleIds || []
+        }))
       });
     }
 
@@ -290,6 +343,9 @@ exports.handler = async (event) => {
       requireAdmin();
       const person = data.people.find(p => p.id === body.personId);
       if (!person) return json(404, { error: 'No such person.' });
+      // A non-planner admin can't touch a planner's code at all — not even reset it —
+      // so there's no path to ever learning or controlling it.
+      if (person.isPlanner && !viewer.isPlanner) throw { status: 403, error: "Can't manage that person's code." };
       person.code = genCode();
       await saveData(store, data);
       return json(200, { ok: true, code: person.code });
@@ -304,6 +360,7 @@ exports.handler = async (event) => {
       }
       const person = data.people.find(p => p.id === body.personId);
       if (!person) return json(404, { error: 'No such person.' });
+      if (person.isPlanner && !viewer.isPlanner) throw { status: 403, error: "Can't manage that person's code." };
       person.code = code;
       await saveData(store, data);
       return json(200, { ok: true });
@@ -328,6 +385,76 @@ exports.handler = async (event) => {
       data.purchasers = data.purchasers.filter(p => p !== name);
       await saveData(store, data);
       return json(200, { ok: true, purchasers: data.purchasers });
+    }
+
+    // ---- Private parents-only planning board (Chris & Jill only) ----
+
+    if (action === 'planningAddColumn') {
+      requirePlanner();
+      const label = clean(body.label, 40);
+      if (!label) return json(400, { error: 'Name required.' });
+      const col = { id: newId(), label };
+      data.planning.columns.push(col);
+      data.planning.rows.forEach(r => ensureCell(r, col.id));
+      await saveData(store, data);
+      return json(200, { ok: true, column: col });
+    }
+
+    if (action === 'planningRenameColumn') {
+      requirePlanner();
+      const col = data.planning.columns.find(c => c.id === body.columnId);
+      if (!col) return json(404, { error: 'No such column.' });
+      col.label = clean(body.label, 40) || col.label;
+      await saveData(store, data);
+      return json(200, { ok: true });
+    }
+
+    if (action === 'planningDeleteColumn') {
+      requirePlanner();
+      data.planning.columns = data.planning.columns.filter(c => c.id !== body.columnId);
+      data.planning.rows.forEach(r => { if (r.cells) delete r.cells[body.columnId]; });
+      await saveData(store, data);
+      return json(200, { ok: true });
+    }
+
+    if (action === 'planningAddRow') {
+      requirePlanner();
+      const category = clean(body.category, 60);
+      if (!category) return json(400, { error: 'Category required.' });
+      const row = { id: newId(), category, cells: {} };
+      data.planning.columns.forEach(c => ensureCell(row, c.id));
+      data.planning.rows.push(row);
+      await saveData(store, data);
+      return json(200, { ok: true, row });
+    }
+
+    if (action === 'planningRenameRow') {
+      requirePlanner();
+      const row = data.planning.rows.find(r => r.id === body.rowId);
+      if (!row) return json(404, { error: 'No such row.' });
+      row.category = clean(body.category, 60) || row.category;
+      await saveData(store, data);
+      return json(200, { ok: true });
+    }
+
+    if (action === 'planningDeleteRow') {
+      requirePlanner();
+      data.planning.rows = data.planning.rows.filter(r => r.id !== body.rowId);
+      await saveData(store, data);
+      return json(200, { ok: true });
+    }
+
+    if (action === 'planningUpdateCell') {
+      requirePlanner();
+      const row = data.planning.rows.find(r => r.id === body.rowId);
+      if (!row) return json(404, { error: 'No such row.' });
+      const cell = ensureCell(row, body.columnId);
+      const patch = body.patch || {};
+      if ('item' in patch) cell.item = clean(patch.item, 200);
+      if ('cost' in patch) cell.cost = cleanCost(patch.cost);
+      if ('done' in patch) cell.done = !!patch.done;
+      await saveData(store, data);
+      return json(200, { ok: true });
     }
   } catch (err) {
     if (err && err.status) return json(err.status, { error: err.error });

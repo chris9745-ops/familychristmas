@@ -201,6 +201,41 @@
 
           <div id="admin-rows" class="admin-rows"></div>
         </div>
+
+        <div id="planning-view" hidden>
+          <div class="sheet-head">
+            <h2>🎁 Parents Planning</h2>
+          </div>
+          <p class="import-intro">
+            Private to the two of you — compare what everyone's getting side by side, with a running total per person so it stays fair. No one else can see this tab.
+          </p>
+
+          <div class="planning-table-wrap">
+            <table id="planning-table" class="planning-table">
+              <thead>
+                <tr id="planning-header-row">
+                  <th class="planning-corner">
+                    <form id="planning-add-row-form" class="planning-add-inline" autocomplete="off">
+                      <input id="planning-add-row-input" type="text" placeholder="Add category…" maxlength="60" required>
+                      <button type="submit">+</button>
+                    </form>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="planning-body"></tbody>
+              <tfoot>
+                <tr id="planning-totals-row">
+                  <th>Total</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <form id="planning-add-column-form" class="add-purchaser-form" autocomplete="off" style="margin-top:18px;">
+            <input id="planning-add-column-input" type="text" placeholder="Add a person…" maxlength="40" required>
+            <button type="submit">Add column</button>
+          </form>
+        </div>
       </main>
     </div>
   </div>
