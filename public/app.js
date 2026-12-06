@@ -575,7 +575,9 @@
       notesInput.value = item.notes || '';
       notesInput.addEventListener('input', () => patch({ notes: notesInput.value }));
 
-      $('.row-delete', node).addEventListener('click', async () => {
+      const deleteBtn = $('.row-delete', node);
+      if (item.canDelete === false) deleteBtn.remove();
+      else deleteBtn.addEventListener('click', async () => {
         if (!confirm(`Remove "${item.item || 'this item'}" from the list?`)) return;
         try {
           await callApi('deleteItem', { personId: person.id, itemId: item.id });

@@ -128,6 +128,15 @@ async function loadData(store) {
   return data;
 }
 
+// Who may delete an item: admins always; otherwise only whoever added it. Items with no
+// recorded adder (added before this rule, or via the public quick-add page) can be removed
+// by the list's owner, but not by other non-admins.
+function canDeleteItem(viewer, person, item) {
+  if (viewer.isAdmin) return true;
+  if (item.addedBy) return item.addedBy === viewer.id;
+  return viewer.id === person.id;
+}
+
 function findViewer(data, code) {
   if (!code) return null;
   const mp = masterPin();
@@ -179,8 +188,8 @@ exports.handler = async (event) => {
           name: p.name,
           isOwn,
           items: p.items.map(it => isOwn
-            ? { id: it.id, item: it.item, link: it.link, notes: it.notes, holiday: it.holiday, purchaser: '', purchased: false }
-            : it)
+            ? { id: it.id, item: it.item, link: it.link, notes: it.notes, holiday: it.holiday, purchaser: '', purchased: false, canDelete: canDeleteItem(viewer, p, it) }
+            : { ...it, canDelete: canDeleteItem(viewer, p, it) })
         };
       });
     const responseBody = { viewer: { id: viewer.id, name: viewer.name, isAdmin: viewer.isAdmin, isPlanner: viewer.isPlanner }, people, purchasers: data.purchasers };
@@ -237,11 +246,12 @@ exports.handler = async (event) => {
         purchased: false,
         holiday: body.holiday || 'Either',
         link: clean(body.link, 500),
-        notes: clean(body.notes, 500)
+        notes: clean(body.notes, 500),
+        addedBy: viewer.id
       };
       person.items.push(newItem);
       await saveData(store, data);
-      return json(200, { ok: true, item: isOwn ? { ...newItem, purchaser: '', purchased: false } : newItem });
+      return json(200, { ok: true, item: { ...(isOwn ? { ...newItem, purchaser: '', purchased: false } : newItem), canDelete: true } });
     }
 
     if (action === 'updateItem') {
@@ -265,6 +275,11 @@ exports.handler = async (event) => {
 
     if (action === 'deleteItem') {
       const person = requireAccess(body.personId);
+      const target = person.items.find(i => i.id === body.itemId);
+      if (!target) return json(404, { error: 'Item not found.' });
+      if (!canDeleteItem(viewer, person, target)) {
+        return json(403, { error: "You can only remove items you added." });
+      }
       person.items = person.items.filter(i => i.id !== body.itemId);
       await saveData(store, data);
       return json(200, { ok: true });
@@ -277,13 +292,13 @@ exports.handler = async (event) => {
       const created = incoming
         .map(row => ({
           id: newId(), item: clean(row.item, 300), purchaser: '', purchased: false,
-          holiday: 'Either', link: clean(row.link, 500), notes: clean(row.notes, 500)
+          holiday: 'Either', link: clean(row.link, 500), notes: clean(row.notes, 500), addedBy: viewer.id
         }))
         .filter(row => row.item);
       if (!created.length) return json(400, { error: 'No valid rows to import.' });
       person.items.push(...created);
       await saveData(store, data);
-      return json(200, { ok: true, items: created.map(it => isOwn ? { ...it, purchaser: '', purchased: false } : it) });
+      return json(200, { ok: true, items: created.map(it => ({ ...(isOwn ? { ...it, purchaser: '', purchased: false } : it), canDelete: true })) });
     }
 
     if (action === 'addPerson') {
