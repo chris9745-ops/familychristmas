@@ -1,0 +1,10 @@
+{
+  "name": "florida-trip-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Langlais family Miami trip packing list (Dec 26 - Jan 1).",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

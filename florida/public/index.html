@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miami or Bust! 🌴 Langlais Florida Trip</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌴</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea:#0e8f9a; --sea-dark:#0a6670; --coral:#ff6f59; --sun:#ffc145; --sand:#fff6e5;
+    --ink:#173b42; --muted:#5d7a80; --card:#ffffff; --line:#e7dcc6; --done:#9db4b8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--ink);background:var(--sand);-webkit-tap-highlight-color:transparent}
+  header{position:relative;overflow:hidden;color:#fff;text-align:center;padding:34px 16px 70px;
+    background:linear-gradient(180deg,#ff8a5b 0%,#ff6f59 30%,#e8537a 62%,#7b4fa6 100%)}
+  header .sun{position:absolute;left:50%;bottom:-70px;width:220px;height:220px;margin-left:-110px;border-radius:50%;
+    background:radial-gradient(circle,#ffe08a 0%,#ffc145 60%,rgba(255,193,69,0) 72%);opacity:.9}
+  header .palm{position:absolute;bottom:0;font-size:64px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+  header .palm.l{left:4%} header .palm.r{right:4%;transform:scaleX(-1)}
+  header .waves{position:absolute;left:0;right:0;bottom:-1px;height:34px;
+    background:radial-gradient(circle at 20px -6px,transparent 22px,var(--sand) 23px) repeat-x;background-size:40px 34px}
+  h1{font-family:"Lilita One",sans-serif;font-weight:400;font-size:clamp(34px,8vw,56px);margin:6px 0 4px;letter-spacing:.5px;
+    text-shadow:0 3px 0 rgba(0,0,0,.15);position:relative}
+  .sub{position:relative;font-weight:700;opacity:.95}
+  .dates{position:relative;display:inline-block;margin-top:10px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.2);
+    font-weight:800;letter-spacing:1px;font-size:13px}
+  main{max-width:860px;margin:-20px auto 0;padding:0 14px 60px;position:relative}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 6px 20px rgba(23,59,66,.08);padding:18px;margin-bottom:16px}
+  .progress-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pct{font-family:"Lilita One";font-size:38px;color:var(--sea)}
+  .bar{flex:1;min-width:180px;height:14px;background:#eef3f3;border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sea),#4fc3c9);border-radius:999px;transition:width .4s}
+  .mini-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+  .mini{font-size:13px;font-weight:700;color:var(--muted)}
+  .mini .bar{height:8px;margin-top:4px;min-width:0}
+  .status{font-size:13px;color:var(--muted);margin-top:10px}
+  .status.err{color:#c0392b}
+  nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--sand)}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;border:0;border-radius:999px;padding:10px 16px;font:800 15px Nunito;background:#fff;color:var(--ink);
+    box-shadow:0 2px 6px rgba(23,59,66,.08);cursor:pointer}
+  nav button.on{background:var(--sea);color:#fff}
+  nav button small{font-weight:700;opacity:.75;margin-left:4px}
+  .section h3{margin:0 0 6px;font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:var(--coral)}
+  .item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px dashed var(--line)}
+  .item:last-child{border-bottom:0}
+  .item input{appearance:none;flex:none;width:26px;height:26px;border:2.5px solid var(--sea);border-radius:8px;cursor:pointer;
+    display:grid;place-content:center;background:#fff;margin:0}
+  .item input:checked{background:var(--sea)}
+  .item input:checked::after{content:"✓";color:#fff;font-weight:900;font-size:17px}
+  .item label{flex:1;cursor:pointer;font-size:16px;font-weight:600}
+  .item label small{display:block;font-weight:600;color:var(--muted);font-size:12.5px}
+  .item.done label{color:var(--done);text-decoration:line-through}
+  .item .x{border:0;background:none;color:#c9b9a0;font-size:18px;cursor:pointer;padding:4px 6px}
+  .item .x:hover{color:var(--coral)}
+  .tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#ffe9e4;color:var(--coral);margin-left:6px;vertical-align:middle}
+  form.add{display:flex;gap:8px;margin-top:10px}
+  form.add input{flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font:600 15px Nunito}
+  form.add button,.btn{border:0;border-radius:12px;padding:10px 16px;font:800 15px Nunito;background:var(--coral);color:#fff;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--muted);border:2px solid var(--line)}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .hidden{display:none}
+  .note{background:#fff3d1;border-left:5px solid var(--sun);padding:10px 14px;border-radius:10px;font-weight:600;margin-bottom:14px}
+  .day{border-left:4px solid var(--sea);padding:2px 0 2px 14px;margin:14px 0}
+  .day h4{margin:0 0 4px;font-size:17px}
+  .day .wx{font-weight:700;color:var(--muted);font-size:13px}
+  .day ul,.ideas ul{margin:6px 0 0;padding-left:20px}
+  .day li,.ideas li{margin:3px 0}
+  .ideas h3{margin:18px 0 4px;color:var(--sea-dark)}
+  a{color:var(--sea-dark);font-weight:700}
+  footer{text-align:center;color:var(--muted);font-weight:700;padding:10px 0 30px}
+  @media (max-width:520px){header .palm{font-size:44px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="sun"></div>
+  <span class="palm l">🌴</span><span class="palm r">🌴</span>
+  <div class="sub">🌊 ✈️ 🩴</div>
+  <h1>Miami or Bust!</h1>
+  <div class="sub">Langlais Family Florida Trip · Packing Checklist</div>
+  <div class="dates">DEC 26 – JAN 1 · COCONUT GROVE, MIAMI</div>
+  <div class="waves"></div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="progress-top">
+      <div class="pct" id="pct">0%</div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div id="summary" class="mini" style="margin-top:6px"></div>
+    <div class="mini-bars" id="miniBars"></div>
+    <div class="status" id="status">⏳ Loading the shared list…</div>
+  </section>
+
+  <nav id="tabs"></nav>
+  <div id="view"></div>
+
+  <div class="tools" id="tools">
+    <button class="btn ghost" id="resetBtn">↺ Uncheck everything</button>
+    <button class="btn ghost" id="restoreBtn">↩︎ Bring back removed items</button>
+  </div>
+  <footer>☀️ See you in the Grove ☀️<br><small>Checks save for everyone, on every phone.</small></footer>
+</main>
+
+<script>
+const PEOPLE = ["Chris","Jill","Mer","Colby","Milo"];
+const EVERYONE = PEOPLE.slice();
+
+// [category, text, note, who (array; omitted = everyone)]
+const BASE = [
+  ["✈️ Travel day","Travel outfit (wear on the plane)","Layers — planes are cold"],
+  ["✈️ Travel day","Pajamas"],
+  ["✈️ Travel day","Carry-on bag / backpack"],
+  ["✈️ Travel day","Phone + charger"],
+  ["✈️ Travel day","Headphones / earbuds"],
+  ["✈️ Travel day","Quart-size liquids bag (3-1-1)","Liquids 3.4 oz or less in carry-on"],
+  ["✈️ Travel day","Wallet + REAL ID / license","",["Chris","Jill"]],
+
+  ["👕 Clothes","Casual warm-weather outfits ×4","Shorts, tees, tanks — 70s & sunny"],
+  ["👕 Clothes","Cooler / rainy-day layers","Jeans or pants + hoodie (68° & rain on the 27th–28th)"],
+  ["👕 Clothes","Nice outfit for church","Sun 12/27 @ 10am"],
+  ["👕 Clothes","Hollie's birthday party outfit — something blue 💙","Sun 12/27 @ 6:30pm"],
+  ["👕 Clothes","NYE dinner outfit"],
+  ["👕 Clothes","Rain jacket","Storms likely 12/28 & 12/30"],
+  ["👕 Clothes","Hat + sunglasses"],
+
+  ["🩲 Undergarments","Underwear (7 days + a spare)"],
+  ["🩲 Undergarments","Socks (7 pairs)"],
+  ["🩲 Undergarments","Bras / sports bras","",["Jill","Mer"]],
+
+  ["🏖️ Beach & fun","Swimsuit ×2"],
+  ["🏖️ Beach & fun","Beach cover-up","",["Jill"]],
+  ["🏖️ Beach & fun","Sandals / flip-flops"],
+  ["🏖️ Beach & fun","Sneakers","Top Golf, walking Little Havana, etc."],
+
+  ["🪥 Bathroom stuff","Toothbrush + toothpaste"],
+  ["🪥 Bathroom stuff","Deodorant"],
+  ["🪥 Bathroom stuff","Hair stuff (brush, products, ties)"],
+  ["🪥 Bathroom stuff","Meds"],
+  ["🪥 Bathroom stuff","Contacts + solution + case","Travel-size solution for the carry-on",["Chris","Jill","Mer"]],
+  ["🪥 Bathroom stuff","Glasses (backup)","",["Chris","Jill","Mer"]],
+  ["🪥 Bathroom stuff","Pads","",["Mer"]],
+];
+
+const SHARED = [
+  ["✈️ Flights","Boarding passes in the airline app"],
+  ["✈️ Flights","Snacks for the plane"],
+  ["✈️ Flights","Portable battery / power bank","Carry-on only — not allowed in checked bags"],
+  ["🎁 Gifts","Christmas gifts for the family exchange"],
+  ["🎁 Gifts","Hollie's birthday gift + card"],
+  ["🏖️ Beach","Sunscreen","Travel size in carry-on, or buy there"],
+  ["🏖️ Beach","Beach towels","Check whether Hollie has enough"],
+  ["🏖️ Beach","Beach bag"],
+  ["🔌 Gear","Extra charging cables + small power strip"],
+  ["🔌 Gear","Compact umbrella"],
+];
+
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)}
+function buildDefaults(){
+  const out=[];
+  for(const [cat,text,note,who] of BASE){
+    for(const p of (who||EVERYONE)) out.push({id:"d-"+slug(p)+"-"+slug(text),who:p,cat,text,note:note||""});
+  }
+  for(const [cat,text,note] of SHARED) out.push({id:"d-family-"+slug(text),who:"Family",cat,text,note:note||""});
+  return out;
+}
+const DEFAULTS = buildDefaults();
+
+let state = {checked:{},custom:[],removed:{},updated:0};
+let tab = localStorage.getItem("fl-tab") || "Chris";
+const TABS = [...PEOPLE,"Family","Ideas"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function items(){
+  return DEFAULTS.filter(i=>!state.removed[i.id]).concat((state.custom||[]).map(c=>({...c,note:"",custom:true})));
+}
+function stats(who){
+  const list=items().filter(i=>!who||i.who===who);
+  const done=list.filter(i=>state.checked[i.id]).length;
+  return {total:list.length,done,pct:list.length?Math.round(done*100/list.length):0};
+}
+
+function renderProgress(){
+  const s=stats();
+  $("pct").textContent=s.pct+"%";
+  $("bar").style.width=s.pct+"%";
+  $("summary").textContent = s.done===s.total && s.total ? "🎉 Everything's packed — Miami here we come!" : `${s.done} packed · ${s.total-s.done} to go`;
+  $("miniBars").innerHTML=[...PEOPLE,"Family"].map(p=>{const t=stats(p);return `<div class="mini">${esc(p)} · ${t.done}/${t.total}<div class="bar"><i style="width:${t.pct}%"></i></div></div>`}).join("");
+}
+
+function renderTabs(){
+  $("tabs").innerHTML=TABS.map(t=>{
+    const label = t==="Family"?"👨‍👩‍👧‍👦 Family":t==="Ideas"?"🗓️ Ideas & Schedule":t;
+    const s = (t!=="Ideas")?stats(t):null;
+    return `<button class="${t===tab?"on":""}" data-tab="${t}">${label}${s?`<small>${s.done}/${s.total}</small>`:""}</button>`;
+  }).join("");
+}
+
+function renderList(){
+  const list=items().filter(i=>i.who===tab);
+  const cats=[];const by={};
+  for(const i of list){if(!by[i.cat]){by[i.cat]=[];cats.push(i.cat)}by[i.cat].push(i)}
+  const catOptions=[...new Set([...(tab==="Family"?SHARED.map(x=>x[0]):BASE.map(x=>x[0])),"➕ Extras"])];
+  let html = tab==="Family" ? `<div class="note">Shared stuff for the whole family — whoever packs it, check it off.</div>` : "";
+  for(const c of cats){
+    html+=`<section class="card section"><h3>${esc(c)}</h3>`+by[c].map(i=>`
+      <div class="item ${state.checked[i.id]?"done":""}">
+        <input type="checkbox" id="${i.id}" ${state.checked[i.id]?"checked":""}>
+        <label for="${i.id}">${esc(i.text)}${i.custom?'<span class="tag">added</span>':""}${i.note?`<small>${esc(i.note)}</small>`:""}</label>
+        <button class="x" title="Remove" data-remove="${i.id}">✕</button>
+      </div>`).join("")+`</section>`;
+  }
+  html+=`<section class="card"><h3 style="margin:0 0 4px;color:var(--coral);font-size:14px;letter-spacing:1.2px">ADD SOMETHING FOR ${esc(tab.toUpperCase())}</h3>
+    <form class="add" id="addForm">
+      <select id="addCat" style="border:2px solid var(--line);border-radius:12px;padding:0 8px;font:600 14px Nunito;max-width:42%">${catOptions.map(c=>`<option>${esc(c)}</option>`).join("")}</select>
+      <input id="addText" placeholder="e.g. Goggles" maxlength="120" autocomplete="off">
+      <button>Add</button>
+    </form></section>`;
+  $("view").innerHTML=html;
+}
+
+function renderIdeas(){
+  $("view").innerHTML=`
+  <div class="note">💡 Ideas only — nothing here is final. Going: Chris, Jill, Mer, Colby & Milo.</div>
+  <section class="card">
+    <h3 style="margin:0;color:var(--coral);letter-spacing:1.2px;font-size:14px">SUGGESTED SCHEDULE &amp; WEATHER</h3>
+    <div class="day"><h4>Sat 12/26 — Arrival day ✈️</h4><ul><li>Everyone arrives (Ethan on the 27th; Jason, Alyssa &amp; Colin on the 30th)</li></ul></div>
+    <div class="day"><h4>Sun 12/27 — Hollie's birthday! 🎂 <span class="wx">68° &amp; rainy</span></h4><ul>
+      <li>Ethan arrives ~10am</li><li>Church @ 10am</li><li>Set up &amp; pick up food</li>
+      <li>Option: <a href="https://www.ticketmaster.com/miami-dolphins-v-los-angeles-chargers-miami-florida-12-27-2026/event/0D00646CE5781340" target="_blank" rel="noopener">Dolphins vs. Chargers @ 1pm</a> ($60+/person)</li>
+      <li><b>Party @ 6:30pm</b> — wear something blue 💙</li></ul></div>
+    <div class="day"><h4>Mon 12/28 — Fun day &amp; "Christmas"? <span class="wx">71° &amp; rainy</span></h4><ul>
+      <li>Ethan leaves in the morning</li><li>The Keys? (≈3.5 hr drive each way)</li><li>Something else fun</li><li>"Christmas" gifts/dinner (or the 29th)</li></ul></div>
+    <div class="day"><h4>Tue 12/29 — Best weather day ☀️ <span class="wx">74° &amp; sunny</span></h4><ul>
+      <li>Beach? Top Golf? Other fun experience?</li><li>"Christmas" gifts/dinner (or the 28th)</li><li>Grandma has an appt @ 12:30</li>
+      <li><a href="https://www.ticketmaster.com/miami-hurricanes-mens-basketball-vs-north-coral-gables-florida-12-29-2026/event/0D0065478FBE4A2A" target="_blank" rel="noopener">Miami Hurricanes basketball @ 8pm</a> ($12/person)</li></ul></div>
+    <div class="day"><h4>Wed 12/30 — Ft. Lauderdale day? <span class="wx">73° &amp; storms</span></h4><ul>
+      <li>Emma/Grant leave 8am from FLL</li><li>Something fun in Ft. Lauderdale</li><li>Alyssa, Jason &amp; Colin land 4pm at FLL</li><li>Maybe Xmas gifts with J/A/C in the evening</li></ul></div>
+    <div class="day"><h4>Thu 12/31 — Fun day &amp; NYE 🎉 <span class="wx">75° &amp; cloudy</span></h4><ul>
+      <li>Something fun? Beach?</li><li>NYE dinner / games</li></ul></div>
+    <div class="day"><h4>Fri 1/1 — Fly home ✈️</h4></div>
+  </section>
+  <section class="card ideas">
+    <h3>🏖️ Beach day</h3><ul><li>Miami, Crandon Park, Bill Baggs, others</li></ul>
+    <h3>🐢 Key West / the Keys</h3><ul>
+      <li><a href="https://turtlehospital.org/" target="_blank" rel="noopener">Turtle Hospital</a> (been before)</li>
+      <li><a href="https://pennekamppark.com/glassbottom-boat/" target="_blank" rel="noopener">Glass-bottom boat tour</a> (done before)</li>
+      <li><a href="https://www.robbies.com/tarpon.htm" target="_blank" rel="noopener">Feed the tarpon at Robbie's</a></li>
+      <li><a href="https://www.fws.gov/locations/national-key-deer-refuge" target="_blank" rel="noopener">Key Deer Refuge</a></li>
+      <li><a href="https://www.expedia.com/things-to-do/key-west-express-day-trip-from-miami.a263317.activity-details" target="_blank" rel="noopener">Bus tour there &amp; back</a> instead of driving</li>
+      <li>Bahía Honda Beach</li></ul>
+    <h3>🌆 Miami</h3><ul>
+      <li>Top Golf</li>
+      <li><a href="https://www.tripadvisor.com/Attraction_Review-g34438-d107606-Reviews-Little_Havana-Miami_Florida.html" target="_blank" rel="noopener">Little Havana</a> — walk around &amp; Cuban food</li>
+      <li><a href="https://miamiwonderland.com/" target="_blank" rel="noopener">Tropical Park Christmas Wonderland</a></li>
+      <li><a href="https://zerolatencyvr.com/en/doral-miami" target="_blank" rel="noopener">Zero Latency VR</a></li>
+      <li><a href="https://fairchildgarden.org/events/nightgardenatfairchild/" target="_blank" rel="noopener">Night Garden @ Fairchild</a></li>
+      <li><a href="https://www.zoomiami.org/" target="_blank" rel="noopener">Zoo Miami</a></li>
+      <li><a href="https://ripleyschristmaspark.com/" target="_blank" rel="noopener">Ripley's Christmas Park</a></li>
+      <li><a href="https://www.tripadvisor.com/AttractionProductReview-g34438-d25324912-L_E_D_Light_Kayak_Miami_City_Lights-Miami_Florida.html" target="_blank" rel="noopener">LED night kayaking</a></li>
+      <li>Mini golf: <a href="https://www.miamiandbeaches.com/l/attractions/palmetto-mini-golf/2667" target="_blank" rel="noopener">Palmetto</a> or <a href="https://www.puttshack.com/locations/miami/" target="_blank" rel="noopener">Puttshack</a></li>
+      <li><a href="https://www.expedia.com/Phillip-And-Patricia-Frost-Museum-Of-Science-Downtown-Miami.d6063631.Vacation-Attraction" target="_blank" rel="noopener">Frost Science Museum</a></li>
+      <li><a href="https://www.expedia.com/things-to-do/paradox-museum-miami.a44985963.activity-details" target="_blank" rel="noopener">Paradox Museum</a></li>
+      <li><a href="https://www.expedia.com/things-to-do/miami-skyline-evening-cruise-of-biscayne-bay-with-stop-at-south-beach.a3923918.activity-details" target="_blank" rel="noopener">Evening cruise</a> or <a href="https://www.viator.com/tours/Fort-Lauderdale/Jungle-Queen-Riverboat-Dinner-Cruise-and-Show/d660-316001" target="_blank" rel="noopener">Jungle Queen dinner cruise</a></li>
+      <li><a href="https://miamitreetoptrekking.com/" target="_blank" rel="noopener">Treetop Trekking</a></li>
+      <li>Universal Orlando — no tickets Dec 28–31</li></ul>
+    <h3>⛵ Ft. Lauderdale (12/30)</h3><ul>
+      <li><a href="https://watertaxi.com/" target="_blank" rel="noopener">Water taxi</a> around the canals</li>
+      <li><a href="https://www.visitlauderdale.com/listing/hollywood-oceanfront-broadwalk/2457/" target="_blank" rel="noopener">Hollywood Broadwalk</a> — bike rentals</li>
+      <li><a href="https://www.viator.com/tours/Fort-Lauderdale/Venice-of-America-Fort-Lauderdale-Cruise/d660-57834P1" target="_blank" rel="noopener">Venice of America cruise</a></li>
+      <li>Maroon 5 concert (cheapest ~$325 😢)</li>
+      <li><a href="https://www.expedia.com/things-to-do/miami-30-minute-or-1-hour-jetcar-rental.a47902524.activity-details" target="_blank" rel="noopener">Jetcar rental</a> (car on water)</li>
+      <li><a href="https://www.puttshack.com/locations/dania-beach/" target="_blank" rel="noopener">Puttshack Dania Beach</a></li>
+      <li><a href="https://xtremeactionpark.com/" target="_blank" rel="noopener">Xtreme Action Park</a></li></ul>
+  </section>`;
+}
+
+function render(){
+  if(!TABS.includes(tab)) tab="Chris";
+  renderProgress(); renderTabs();
+  if(tab==="Ideas"){renderIdeas();$("tools").classList.add("hidden")}
+  else{renderList();$("tools").classList.remove("hidden")}
+}
+
+let pending=0;
+function setStatus(t,err){const el=$("status");el.textContent=t;el.className="status"+(err?" err":"")}
+async function load(quiet){
+  if(pending) return;
+  try{
+    const r=await fetch("/api/state",{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const s=await r.json();
+    if(pending) return;
+    if(s.updated!==state.updated || !quiet){state=s; if(!document.activeElement || document.activeElement.id!=="addText") render();}
+    setStatus("✅ Shared list · synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+  }catch(e){ setStatus("⚠️ Couldn't reach the shared list — checks may not save. Pull to refresh.",true) }
+}
+async function send(op){
+  pending++;
+  try{
+    const r=await fetch("/api/state",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(op)});
+    if(!r.ok) throw new Error(r.status);
+    const s=await r.json(); pending--;
+    if(!pending){state=s;render()}
+    setStatus("✅ Saved");
+  }catch(e){pending--;setStatus("⚠️ That change didn't save — check your connection and try again.",true);load()}
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]");
+  if(t){tab=t.dataset.tab;localStorage.setItem("fl-tab",tab);render();window.scrollTo({top:$("tabs").offsetTop-4,behavior:"smooth"});return}
+  const rm=e.target.closest("[data-remove]");
+  if(rm){
+    const it=items().find(i=>i.id===rm.dataset.remove);
+    if(it && confirm(`Remove "${it.text}" from ${it.who}'s list?`)){
+      if(it.custom) state.custom=state.custom.filter(c=>c.id!==it.id); else state.removed[it.id]=true;
+      render(); send({type:"remove",id:it.id});
+    }
+  }
+});
+document.addEventListener("change",e=>{
+  if(e.target.matches('.item input[type=checkbox]')){
+    const id=e.target.id, on=e.target.checked;
+    if(on) state.checked[id]=true; else delete state.checked[id];
+    e.target.closest(".item").classList.toggle("done",on);
+    renderProgress(); renderTabs();
+    send({type:"toggle",id,checked:on});
+  }
+});
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="addForm") return;
+  e.preventDefault();
+  const text=$("addText").value.trim(); if(!text) return;
+  const cat=$("addCat").value;
+  state.custom.push({id:"tmp"+Date.now(),who:tab,cat,text});
+  render(); send({type:"add",who:tab,cat,text});
+});
+$("resetBtn").onclick=()=>{if(confirm("Uncheck every item for everyone? (Use this for the trip home.)")){state.checked={};render();send({type:"reset"})}};
+$("restoreBtn").onclick=()=>{if(confirm("Bring back any built-in items that were removed?")){state.removed={};render();send({type:"restore"})}};
+
+render();
+load();
+setInterval(()=>{if(!document.hidden) load(true)},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) load(true)});
+</script>
+</body>
+</html>
