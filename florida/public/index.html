@@ -72,6 +72,15 @@
   .day li,.ideas li{margin:3px 0}
   .ideas h3{margin:18px 0 4px;color:var(--sea-dark)}
   a{color:var(--sea-dark);font-weight:700}
+  .wx-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .wx-row::-webkit-scrollbar{display:none}
+  .wx-day{flex:1 0 82px;text-align:center;background:#f2fafa;border-radius:14px;padding:10px 6px}
+  .wx-day.today{background:#e0f4f4;outline:2px solid var(--sea)}
+  .wx-day b{display:block;font-size:13px}
+  .wx-day .ic{font-size:28px;line-height:1.3}
+  .wx-day .t{font-weight:800}
+  .wx-day .t span{color:var(--muted);font-weight:700}
+  .wx-day .r{font-size:12px;color:var(--sea-dark);font-weight:700}
   footer{text-align:center;color:var(--muted);font-weight:700;padding:10px 0 30px}
   @media (max-width:520px){header .palm{font-size:44px}}
 </style>
@@ -96,6 +105,12 @@
     <div id="summary" class="mini" style="margin-top:6px"></div>
     <div class="mini-bars" id="miniBars"></div>
     <div class="status" id="status">⏳ Loading the shared list…</div>
+  </section>
+
+  <section class="card" id="wxCard">
+    <h3 style="margin:0 0 10px;color:var(--coral);letter-spacing:1.2px;font-size:14px">☀️ COCONUT GROVE WEATHER</h3>
+    <div class="wx-row" id="wx"><div class="mini">Loading forecast…</div></div>
+    <div class="mini" style="margin-top:8px;font-weight:600" id="wxNote"></div>
   </section>
 
   <nav id="tabs"></nav>
@@ -349,6 +364,25 @@ render();
 load();
 setInterval(()=>{if(!document.hidden) load(true)},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden) load(true)});
+
+const WX={0:["☀️","Sunny"],1:["🌤️","Mostly sunny"],2:["⛅","Partly cloudy"],3:["☁️","Cloudy"],45:["🌫️","Fog"],48:["🌫️","Fog"],
+ 51:["🌦️","Drizzle"],53:["🌦️","Drizzle"],55:["🌦️","Drizzle"],61:["🌧️","Rain"],63:["🌧️","Rain"],65:["🌧️","Heavy rain"],
+ 80:["🌦️","Showers"],81:["🌧️","Showers"],82:["⛈️","Heavy showers"],95:["⛈️","Storms"],96:["⛈️","Storms"],99:["⛈️","Storms"]};
+async function loadWeather(){
+  try{
+    const u="https://api.open-meteo.com/v1/forecast?latitude=25.728&longitude=-80.242&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FNew_York&start_date=2026-12-26&end_date=2027-01-01";
+    const d=(await (await fetch(u)).json()).daily;
+    const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+    $("wx").innerHTML=d.time.map((t,i)=>{
+      const dt=new Date(t+"T12:00:00"); const [ic,lab]=WX[d.weather_code[i]]||["🌡️",""];
+      const hi=d.temperature_2m_max[i], lo=d.temperature_2m_min[i], pr=d.precipitation_probability_max[i];
+      return `<div class="wx-day ${t===today?"today":""}" title="${lab}"><b>${dt.toLocaleDateString("en-US",{weekday:"short"})} ${dt.getMonth()+1}/${dt.getDate()}</b>
+        <div class="ic">${ic}</div><div class="t">${hi==null?"–":Math.round(hi)}° <span>${lo==null?"":Math.round(lo)+"°"}</span></div>
+        <div class="r">${pr==null?"":"💧 "+pr+"%"}</div></div>`}).join("");
+    $("wxNote").textContent="Live forecast, updates automatically · Open-Meteo";
+  }catch(e){$("wx").innerHTML='<div class="mini">Forecast unavailable right now.</div>'}
+}
+loadWeather(); setInterval(loadWeather, 3*60*60*1000);
 </script>
 </body>
 </html>
